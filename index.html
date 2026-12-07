@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entre Nieblas — Aventura y tradición | Operadora turística en La Merced, Caldas</title>
+<meta name="description" content="Operadora turística en La Merced, Caldas. Experiencias, inmersiones y propuestas creadas desde el territorio y con su comunidad.">
+<meta name="theme-color" content="#26301f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Entre Nieblas — Aventura y tradición">
+<meta property="og:description" content="Experiencias sostenibles y auténticas en el noroccidente de Caldas.">
+<meta property="og:image" content="assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Montañas entre la niebla en el noroccidente de Caldas">
+<meta property="og:locale" content="es_CO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="assets/og-image.jpg">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" type="image/webp" href="assets/img/intro-poster.webp" fetchpriority="high">
+<link rel="preload" as="image" type="image/avif" href="assets/img/hero-m.avif" media="(max-width: 700px)" fetchpriority="high">
+<link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/hero-1280.avif 1280w, assets/img/hero-1920.avif 1920w" imagesizes="100vw" media="(min-width: 701px)" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/Sneaky-Times.woff2" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Figtree:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Figtree:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="css/styles.css">
+<script>
+  // Decide antes de pintar si se muestra la entrada (ventana que se abre).
+  (function () {
+    var q = location.search;
+    // La ventana se muestra en cada carga; solo se omite con ?intro=0.
+    var skip = /[?&]intro=0/.test(q);
+    var d = document.documentElement;
+    d.classList.add('js');
+    var h = location.hash.slice(1);
+    d.dataset.view = /^(experiencias|casao|inmersiones|propuestas|comunidad|nosotros|reservar)$/.test(h) ? h : (d.getAttribute('data-static-view') || 'home');
+    if (!skip) d.classList.add('has-intro');
+  })();
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TravelAgency","name":"Entre Nieblas S.A.S.","slogan":"Aventura y tradición","description":"Operadora de turismo comunitario en La Merced, Caldas: experiencias, inmersiones y propuestas creadas junto a la comunidad.","email":"gerenciaentrenieblas@gmail.com","address":{"@type":"PostalAddress","addressLocality":"La Merced","addressRegion":"Caldas","addressCountry":"CO"},"areaServed":"Noroccidente de Caldas, Colombia","knowsLanguage":["es","en"]}
+</script>
+<noscript><style>.reveal,.has-intro .hero__inner>*,.has-intro .hero__scroll{opacity:1!important;transform:none!important}.intro{display:none!important}.manifest__text .w{opacity:1!important}</style></noscript>
+</head>
+<body>
+<a class="skip-link" href="#contenido" data-i18n="a11y.skip">Saltar al contenido</a>
+
+<!-- ENTRADA: la ventana se abre y la página aparece -->
+<div id="intro" class="intro">
+  <video id="introVideo" muted playsinline preload="auto" poster="assets/img/intro-poster.webp" aria-hidden="true" tabindex="-1"></video>
+  <script>var b = document.documentElement.dataset.base || ""; document.getElementById("introVideo").src = b + (innerWidth > 900 ? "assets/intro-window.mp4" : "assets/intro-window-m.mp4");</script>
+  <button id="introSkip" class="intro__skip" type="button" data-i18n="intro.skip">Saltar</button>
+</div>
+
+<div class="scrollbar" aria-hidden="true"><i id="scrollbar"></i></div>
+
+<!-- CABECERA -->
+<header class="site-header" id="top">
+  <a class="brand" href="#inicio" aria-label="Entre Nieblas — inicio">
+    <img class="brand__mark brand__mark--light" src="assets/logo-mark-light.png" alt="" width="46" height="41">
+    <img class="brand__mark brand__mark--dark" src="assets/logo-mark.png" alt="" width="46" height="41">
+    <span class="brand__text"><b>ENTRE NIEBLAS</b><i>Aventura y tradición</i></span>
+  </a>
+  <nav class="nav" aria-label="Principal" data-i18n-attr="aria-label:nav.label">
+    <a href="#inicio" data-i18n="nav.home">Inicio</a>
+    <a href="#experiencias" data-i18n="nav.exp">Experiencias</a>
+    <a href="#casao" data-i18n="nav.route">Ruta del Casao</a>
+    <a href="#inmersiones" data-i18n="nav.imm">Inmersiones</a>
+    <a href="#propuestas" data-i18n="nav.prop">Propuestas</a>
+    <div class="nav__more">
+      <button class="nav__morebtn" id="moreBtn" type="button" aria-expanded="false" aria-controls="moreMenu" aria-haspopup="true">
+        <span data-i18n="nav.more">Más</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <ul class="nav__dropdown" id="moreMenu" hidden>
+        <li><a href="#comunidad" data-i18n="nav.com">Comunidad</a></li>
+        <li><a href="#nosotros" data-i18n="nav.about">Nosotros</a></li>
+      </ul>
+    </div>
+  </nav>
+  <div class="header__actions">
+    <div class="lang" role="group" aria-label="Idioma / Language" lang="es">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <a class="btn btn--accent btn--small header__cta" href="#reservar">
+      <span data-i18n="trip.cta">Reservar</span><b class="badge" id="tripCount" hidden>0</b>
+    </a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menú" data-i18n-attr="aria-label:menu.label">
+      <span data-i18n="menu.label">Menú</span><i aria-hidden="true"></i>
+    </button>
+  </div>
+</header>
+
+<!-- MENÚ MÓVIL (hoja inferior, al alcance del pulgar) -->
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menú" data-i18n-attr="aria-label:menu.label">
+  <nav class="menu__nav" aria-label="Principal" data-i18n-attr="aria-label:nav.label">
+    <a href="#inicio"><small>00</small><span data-i18n="nav.home">Inicio</span></a>
+    <a href="#experiencias"><small>01</small><span data-i18n="nav.exp">Experiencias</span></a>
+    <a href="#casao"><small>02</small><span data-i18n="nav.route">Ruta del Casao</span></a>
+    <a href="#inmersiones"><small>03</small><span data-i18n="nav.imm">Inmersiones</span></a>
+    <a href="#propuestas"><small>04</small><span data-i18n="nav.prop">Propuestas</span></a>
+    <a href="#comunidad"><small>05</small><span data-i18n="nav.com">Comunidad</span></a>
+    <a href="#nosotros"><small>06</small><span data-i18n="nav.about">Nosotros</span></a>
+    <a href="#reservar" class="menu__book"><small>07</small><span data-i18n="nav.book">Arma tu viaje</span></a>
+  </nav>
+  <div class="menu__foot">
+    <div class="lang" role="group" aria-label="Idioma / Language" lang="es">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button type="button" class="menu__close" id="menuClose" data-i18n="menu.close">Cerrar</button>
+  </div>
+</div>
+
+<main id="contenido">
+
+<!-- HERO -->
+<section class="hero" id="inicio" data-view="home">
+  <div class="hero__bg">
+    <picture>
+      <source media="(max-width: 700px)" srcset="assets/img/hero-m.avif" type="image/avif">
+      <source media="(max-width: 700px)" srcset="assets/img/hero-m.webp" type="image/webp">
+      <source srcset="assets/img/hero-1280.avif 1280w, assets/img/hero-1920.avif 1920w" sizes="100vw" type="image/avif">
+      <img src="assets/img/hero-1920.webp" srcset="assets/img/hero-1280.webp 1280w, assets/img/hero-1920.webp 1920w" sizes="100vw" alt="Bosque de montaña entre la niebla" data-i18n-attr="alt:hero.alt" width="1920" height="1009" fetchpriority="high" decoding="async">
+    </picture>
+  </div>
+  <canvas class="hero__fog" id="fog" aria-hidden="true"></canvas>
+  <div class="hero__shade" aria-hidden="true"></div>
+  <div class="hero__inner">
+    <p class="hand hand--light" id="heroGreet" data-i18n="hero.eyebrow">La Merced, Caldas · Colombia</p>
+    <h1 id="heroTitle" tabindex="-1" data-i18n-html="hero.title">Abre la ventana.<br><em>El territorio</em> te espera.</h1>
+    <p class="hero__lead" data-i18n="hero.lead">Diseñamos experiencias junto a las comunidades del noroccidente de Caldas.</p>
+    <div class="hero__links">
+      <a class="tlink" href="#reservar"><span data-i18n="hero.cta2">Arma tu viaje</span><i aria-hidden="true">→</i></a>
+      <a class="tlink" href="#experiencias"><span data-i18n="hero.cta1">Ver experiencias</span><i aria-hidden="true">→</i></a>
+    </div>
+  </div>
+  <p class="hero__hint" id="fogHint" data-i18n="hero.fog">Mueve el cursor para despejar la niebla</p>
+  <a class="hero__scroll" href="#manifiesto" aria-label="Desliza" data-i18n-attr="aria-label:hero.scroll"><span data-i18n="hero.scroll">Desliza</span><i></i></a>
+</section>
+
+<!-- MANIFIESTO -->
+<section class="manifest" id="manifiesto" data-view="home">
+  <div class="wrap manifest__wrap">
+    <p class="eyebrow" data-i18n="manifest.tag">Nuestro propósito</p>
+    <p class="manifest__text" id="manifestText" data-i18n="manifest.text">Creemos que el turismo puede devolverle algo al territorio.</p>
+  </div>
+</section>
+
+<!-- ACCESOS A LAS SECCIONES -->
+<section class="tiles-sec" id="explorar" data-view="home">
+  <div class="wrap">
+    <header class="head reveal">
+      <p class="eyebrow" data-i18n="home.eyebrow">Explora</p>
+      <h2 data-i18n="home.title">Todo lo que puedes vivir con nosotros</h2>
+      <p class="head__sub" data-i18n="home.sub">Elige una sección para ver los detalles.</p>
+    </header>
+    <div class="tiles reveal">
+      <a class="tile tile--feat" href="#casao"><img src="assets/img/wide-b-1024.webp" srcset="assets/img/wide-b-640.webp 640w, assets/img/wide-b-1024.webp 1024w, assets/img/wide-b-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 62vw" alt="" width="1600" height="840" loading="lazy" decoding="async"><span class="tile__tag" data-i18n="tile.feat">Inmersión de 1 día</span><span class="tile__b"><b data-i18n="nav.route">La Ruta del Casao</b><small data-i18n="tile.casao">Parapente, Jeep, miradores, templo y café con casao.</small></span></a>
+      <a class="tile" href="#experiencias"><img src="assets/img/c1-400.webp" srcset="assets/img/c1-160.webp 160w, assets/img/c1-400.webp 400w, assets/img/c1-756.webp 756w" sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 36vw" alt="" width="756" height="1009" loading="lazy" decoding="async"><span class="tile__b"><b data-i18n="nav.exp">Experiencias</b><small data-i18n="tile.exp">Medio día o día completo.</small></span></a>
+      <a class="tile" href="#inmersiones"><img src="assets/img/c6-400.webp" srcset="assets/img/c6-160.webp 160w, assets/img/c6-400.webp 400w, assets/img/c6-756.webp 756w" sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 36vw" alt="" width="756" height="1009" loading="lazy" decoding="async"><span class="tile__b"><b data-i18n="nav.imm">Inmersiones</b><small data-i18n="tile.imm">Viajes de varios días.</small></span></a>
+    </div>
+    <ul class="tiles2 reveal">
+      <li><a href="#propuestas"><b data-i18n="nav.prop">Propuestas</b><small data-i18n="tile.prop">Un plan para cada grupo.</small><i aria-hidden="true">→</i></a></li>
+      <li><a href="#comunidad"><b data-i18n="nav.com">Comunidad</b><small data-i18n="tile.com">Turismo que deja valor en el territorio.</small><i aria-hidden="true">→</i></a></li>
+      <li><a href="#nosotros"><b data-i18n="nav.about">Nosotros</b><small data-i18n="tile.about">Misión, visión y propósito.</small><i aria-hidden="true">→</i></a></li>
+    </ul>
+    <a class="plan-strip reveal" href="#reservar"><span class="plan-strip__t"><b data-i18n="nav.book">Arma tu viaje</b><small data-i18n="tile.book">Cuéntanos qué te mueve y armamos tu plan.</small></span><i aria-hidden="true">→</i></a>
+  </div>
+</section>
+
+<!-- EXPERIENCIAS -->
+<section class="exp" id="experiencias" data-view="experiencias">
+  <div class="wrap">
+    <header class="head head--row reveal">
+      <div>
+        <p class="eyebrow" data-i18n="exp.eyebrow">Experiencias Entre Nieblas</p>
+        <h2 data-i18n="exp.title">¿Qué te mueve?</h2>
+        <p class="head__sub" data-i18n="exp.sub">Elige por interés y desliza.</p>
+      </div>
+      <a class="more" href="#reservar" data-i18n="exp.all">Arma tu viaje →</a>
+    </header>
+    <form class="search reveal" id="searchForm" role="search">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
+      <label class="sr-only" for="searchQ" data-i18n="search.label">Buscar experiencias</label>
+      <input id="searchQ" type="search" autocomplete="off" placeholder="¿Qué quieres vivir? Aves, café, fogón…" data-i18n-attr="placeholder:search.ph">
+      <button class="search__clear" id="searchClear" type="button" hidden aria-label="Quitar búsqueda" data-i18n-attr="aria-label:search.clear">×</button>
+    </form>
+    <div class="chips reveal" id="filters" role="group" aria-label="Filtrar experiencias" data-i18n-attr="aria-label:exp.title"></div>
+    <p id="expCount" class="exp__count" role="status" aria-live="polite"></p>
+    <div class="exp__empty" id="expEmpty" hidden></div>
+  </div>
+  <div class="rail-wrap">
+    <div class="rail" id="rail" tabindex="0" role="region" aria-label="Experiencias" data-i18n-attr="aria-label:nav.exp"></div>
+  </div>
+  <div class="wrap rail-ctrl">
+    <div class="rail-progress" aria-hidden="true"><i id="railBar"></i></div>
+    <div class="rail-btns">
+      <button type="button" id="railPrev" aria-label="Anterior" data-i18n-attr="aria-label:rail.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="railNext" aria-label="Siguiente" data-i18n-attr="aria-label:rail.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <p class="exp__tip wrap" data-i18n="exp.tip">Cada experiencia se puede adaptar a tu grupo.</p>
+</section>
+
+<!-- LA RUTA DEL CASAO -->
+<section class="casao" id="casao" data-view="casao">
+  <div class="casao__banner">
+    <div class="casao__bg" aria-hidden="true"></div>
+    <div class="wrap casao__hero reveal">
+      <p class="eyebrow eyebrow--gold" data-i18n="casao.eyebrow">Inmersión de 1 día</p>
+      <h2 id="casaoTitle"></h2>
+      <p class="casao__sub" id="casaoSub"></p>
+      <ul class="casao__types" id="casaoTypes"></ul>
+    </div>
+  </div>
+  <div class="wrap casao__intro reveal" id="casaoIntro"></div>
+  <div class="wrap casao__grid">
+    <aside class="casao__side reveal" id="casaoSide"></aside>
+    <div class="casao__journey" id="casaoJourney">
+      <h3 class="casao__steps-title" data-i18n="casao.steps">Tu día, paso a paso</h3>
+      <ol class="stops" id="casaoStops"></ol>
+    </div>
+  </div>
+  <div class="wrap casao__extra reveal">
+    <h3 data-i18n="casao.who">Quiénes hacen posible la ruta</h3>
+    <ul class="providers" id="casaoProviders"></ul>
+    <p class="casao__operator" id="casaoOperator"></p>
+    <p class="casao__note" id="casaoNote"></p>
+  </div>
+</section>
+
+<!-- INMERSIONES -->
+<section class="imm" id="inmersiones" data-view="inmersiones">
+  <div class="wrap">
+    <header class="head reveal">
+      <p class="eyebrow" data-i18n="imm.eyebrow">Inmersiones</p>
+      <h2 data-i18n="imm.title">Quédate entre la niebla</h2>
+      <p class="head__sub" data-i18n="imm.sub">Viajes de varios días.</p>
+    </header>
+    <div class="imm__grid">
+      <div class="imm__tabs reveal" id="immTabs" role="tablist" aria-orientation="vertical"></div>
+      <div class="imm__panel reveal" id="immPanel" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROPUESTAS -->
+<section class="props" id="propuestas" data-view="propuestas">
+  <div class="wrap">
+    <header class="head head--light reveal">
+      <p class="eyebrow eyebrow--gold" data-i18n="prop.eyebrow">Propuestas</p>
+      <h2 data-i18n="prop.title">Un plan para cada grupo</h2>
+      <p class="head__sub" data-i18n="prop.sub">La ruta cambia según quién viaja.</p>
+    </header>
+    <div class="props__tabs reveal" id="propTabs" role="tablist"></div>
+    <div class="props__panel reveal" id="propPanel" role="tabpanel" aria-live="polite"></div>
+    <div class="custom reveal">
+      <div>
+        <h3 data-i18n="custom.title">¿Imaginas algo distinto?</h3>
+        <p data-i18n="custom.text">Diseñamos itinerarios a la medida.</p>
+      </div>
+      <a class="btn btn--light" href="#reservar" data-i18n="custom.cta">Cuéntanos tu idea</a>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARA Y ELIGE / ARMA TU VIAJE -->
+<section class="wiz" id="reservar" data-view="reservar">
+  <div class="wrap wiz__grid">
+    <div class="reveal">
+      <p class="eyebrow" data-i18n="wiz.eyebrow">Arma tu viaje</p>
+      <h2 data-i18n="wiz.title">Cuéntanos y armamos tu plan</h2>
+      <p class="head__sub" data-i18n="wiz.sub">Cuatro preguntas rápidas.</p>
+      <div class="faq" id="faq"></div>
+    </div>
+    <div class="wiz__card reveal" id="wizard">
+      <ol class="wiz__progress" id="wizProgress" aria-label="Progreso" data-i18n-attr="aria-label:wiz.progress"></ol>
+      <div class="wiz__trip" id="wizTrip" hidden></div>
+      <div class="wiz__top"><p class="wiz__step" id="wizStep" aria-live="polite"></p><button class="wiz__reset" id="wizReset" type="button" hidden data-i18n="wiz.restart">Empezar de nuevo</button></div>
+      <form id="wizForm" novalidate>
+        <fieldset class="step" data-step="1">
+          <legend data-i18n="wiz.q1">¿Quién viaja?</legend>
+          <div class="opts" id="optsWho"></div>
+          <small class="err" data-i18n="form.err.who">Elige una opción.</small>
+        </fieldset>
+        <fieldset class="step" data-step="2" hidden>
+          <legend data-i18n="wiz.q2">¿Cuánto tiempo tienen?</legend>
+          <div class="opts opts--list" id="optsDays"></div>
+          <small class="err" data-i18n="form.err.days">Elige una opción.</small>
+        </fieldset>
+        <fieldset class="step" data-step="3" hidden>
+          <legend data-i18n="wiz.q3">¿Qué te mueve?</legend>
+          <div class="opts" id="optsMood"></div>
+          <small class="err" data-i18n="form.err.interest">Elige al menos una opción.</small>
+        </fieldset>
+        <fieldset class="step" data-step="4" hidden>
+          <legend data-i18n="wiz.q4">Últimos datos</legend>
+          <div class="field"><label for="f-name" data-i18n="form.name">Nombre</label><input id="f-name" name="name" type="text" autocomplete="name" aria-describedby="e-name"><small class="err" id="e-name" data-i18n="form.err.name"></small></div>
+          <div class="field"><label for="f-contact" data-i18n="form.contact">Tu WhatsApp o correo</label><input id="f-contact" name="contact" type="text" autocomplete="off" aria-describedby="e-contact"><small class="err" id="e-contact" data-i18n="form.err.contact"></small></div>
+          <div class="field-row">
+            <div class="field"><label for="f-date" data-i18n="form.date">Fecha aproximada</label><input id="f-date" name="date" type="date" aria-describedby="e-date"><small class="err" id="e-date" data-i18n="form.err.date"></small></div>
+            <div class="field"><label for="f-people" data-i18n="form.people">Personas</label><input id="f-people" name="people" type="number" min="1" max="200" value="2" inputmode="numeric" aria-describedby="e-people"><small class="err" id="e-people" data-i18n="form.err.people"></small></div>
+          </div>
+          <div class="field"><label for="f-msg" data-i18n="form.msg">Algo más</label><textarea id="f-msg" name="msg" rows="2" data-i18n-attr="placeholder:form.msg.ph"></textarea></div>
+        </fieldset>
+        <div class="wiz__nav" id="wizNav">
+          <button type="button" class="btn btn--text" id="wizBack" data-i18n="wiz.back">Atrás</button>
+          <button type="submit" class="btn btn--accent" id="wizNext" data-i18n="wiz.next">Siguiente</button>
+        </div>
+      </form>
+      <div class="result" id="result" hidden></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMUNIDAD -->
+<section class="community" id="comunidad" data-view="comunidad">
+  <div class="wrap">
+    <div class="community__top">
+      <div class="reveal">
+        <p class="eyebrow eyebrow--gold" data-i18n="com.eyebrow">Turismo comunitario</p>
+        <h2 data-i18n="com.title">Cuando tú viajas, el territorio crece</h2>
+        <p class="head__sub" data-i18n="com.lead">Trabajamos con emprendimientos locales.</p>
+      </div>
+      <ul class="checks reveal" id="commitList"></ul>
+    </div>
+    <ul class="stats reveal" id="stats" aria-label="Entre Nieblas en cifras" data-i18n-attr="aria-label:stats.label"></ul>
+    <blockquote class="quote reveal"><p data-i18n="quote.text">Cada experiencia que diseñamos busca tejer lazos entre las personas, las montañas y las tradiciones.</p></blockquote>
+    <h3 class="values-title reveal" data-i18n="about.values">Valores institucionales</h3>
+    <div class="values" id="valuesGrid"></div>
+  </div>
+</section>
+
+<!-- NOSOTROS -->
+<section class="about" id="nosotros" data-view="nosotros">
+  <div class="wrap">
+    <header class="head reveal">
+      <p class="eyebrow" data-i18n="about.eyebrow">Nosotros</p>
+      <h2 data-i18n="about.title">Aventura y tradición</h2>
+      <p class="head__sub" data-i18n="about.sub">Entre Nieblas S.A.S.</p>
+    </header>
+    <div class="about__cols">
+      <article class="reveal"><h3 data-i18n="about.mission">Misión</h3><p data-i18n="about.mission.txt"></p></article>
+      <article class="reveal"><h3 data-i18n="about.vision">Visión</h3><p data-i18n="about.vision.txt"></p></article>
+      <article class="reveal"><h3 data-i18n="about.purpose">Propósito</h3><p data-i18n="about.purpose.txt"></p></article>
+    </div>
+  </div>
+</section>
+
+<!-- CIERRE -->
+<section class="cta" data-view="all">
+  <div class="cta__bg" aria-hidden="true"></div>
+  <div class="wrap cta__inner reveal">
+    <p class="eyebrow eyebrow--gold" data-i18n="cta.eyebrow">Reserva tu experiencia</p>
+    <h2 data-i18n="cta.title">¿Abrimos la ventana?</h2>
+    <p data-i18n="cta.text">Escríbenos.</p>
+    <a class="btn btn--accent btn--big" id="ctaWa" href="#reservar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg><span data-i18n="cta.btn">Escribir por WhatsApp</span></a>
+    <p class="cta__num" id="ctaNum" hidden></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div>
+      <div class="brand brand--footer">
+        <img class="brand__mark" src="assets/logo-mark-light.png" alt="" width="56" height="50" loading="lazy">
+        <span class="brand__text"><b>ENTRE NIEBLAS</b><i>Aventura y tradición</i></span>
+      </div>
+      <p class="footer__blurb" data-i18n="foot.blurb">Experiencias de viaje con propósito en el noroccidente de Caldas.</p>
+    </div>
+    <nav aria-labelledby="footExp">
+      <p class="footer__h" id="footExp" data-i18n="foot.explore">Explora</p>
+      <a href="#experiencias" data-i18n="nav.exp">Experiencias</a>
+      <a href="#casao" data-i18n="nav.route">Ruta del Casao</a>
+      <a href="#inmersiones" data-i18n="nav.imm">Inmersiones</a>
+      <a href="#propuestas" data-i18n="nav.prop">Propuestas</a>
+    </nav>
+    <nav aria-labelledby="footAbout">
+      <p class="footer__h" id="footAbout" data-i18n="foot.about">Conócenos</p>
+      <a href="#comunidad" data-i18n="nav.com">Comunidad</a>
+      <a href="#nosotros" data-i18n="nav.about">Nosotros</a>
+      <a href="#reservar" data-i18n="nav.book">Arma tu viaje</a>
+    </nav>
+    <div>
+      <p class="footer__h" data-i18n="foot.contact">Contacto</p>
+      <p data-i18n-html="foot.place">La Merced, Caldas<br>Colombia</p>
+      <a id="footWa" href="#reservar" data-i18n="foot.wa">Escríbenos por WhatsApp</a>
+      <a id="footMail" href="#reservar" hidden></a>
+      <ul class="social" id="social" hidden aria-label="Redes sociales" data-i18n-attr="aria-label:foot.follow"></ul>
+    </div>
+  </div>
+  <div class="wrap footer__bottom">
+    <span>© <span id="year">2026</span> Entre Nieblas S.A.S.</span>
+    <span class="footer__tools">
+      <button type="button" id="replayIntro" class="linklike">▶ Intro</button>
+      <button type="button" id="toTop" class="linklike"><span data-i18n="foot.top">Volver arriba</span> ↑</button>
+    </span>
+  </div>
+</footer>
+
+<!-- WhatsApp flotante -->
+<div class="wa-fab is-hidden" id="waFab">
+  <a class="wa-fab__btn" id="waFabBtn" href="#reservar" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg></a>
+</div>
+
+<dialog id="detail" class="detail" aria-labelledby="detailTitle">
+  <span class="detail__grab" aria-hidden="true"></span>
+  <form method="dialog"><button class="detail__close" aria-label="Cerrar" data-i18n-attr="aria-label:detail.close">×</button></form>
+  <div class="detail__img" id="detailImg"><img id="detailPic" alt="" width="1600" height="840" decoding="async"></div>
+  <div class="detail__body">
+    <p class="eyebrow" id="detailTag"></p>
+    <h3 id="detailTitle"></h3>
+    <p id="detailDesc"></p>
+    <ul class="meta" id="detailMeta"></ul>
+    <h4 data-i18n="detail.inc">Incluye</h4>
+    <ul class="checks checks--dark" id="detailInc"></ul>
+    <div class="detail__actions">
+      <button class="btn btn--accent" type="button" id="detailAdd"></button>
+      <a class="btn" id="detailMore" href="#casao" hidden data-i18n="detail.more">Ver la ruta completa →</a>
+      <button class="btn btn--text" type="button" id="detailShare" data-i18n="detail.share">Copiar enlace</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Mi viaje: botón flotante + panel -->
+<button class="trip-fab" id="tripFab" type="button" hidden aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg><span data-i18n="trip.fab">Mi viaje</span><b id="tripFabCount">0</b>
+</button>
+<dialog id="tripDlg" class="drawer" aria-labelledby="tripTitle">
+  <div class="drawer__head">
+    <h3 id="tripTitle" data-i18n="trip.title">Mi viaje</h3>
+    <form method="dialog"><button class="drawer__close" aria-label="Cerrar" data-i18n-attr="aria-label:detail.close">×</button></form>
+  </div>
+  <p class="drawer__sub" id="tripSub"></p>
+  <ul class="drawer__list" id="tripList"></ul>
+  <p class="drawer__empty" id="tripEmpty" data-i18n="trip.empty"></p>
+  <div class="drawer__foot">
+    <button class="btn btn--accent" id="tripBook" type="button" data-i18n="trip.book">Reservar estas experiencias</button>
+    <button class="btn btn--text" id="tripClear" type="button" data-i18n="trip.clear">Vaciar</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Iconos -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.2a7 7 0 0 1 14 0C19 14.800 12 21 12 21Z"/><circle cx="12" cy="9.8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m16 16 4.500 4.500"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.500S3.500 15 3.500 8.900A4.900 4.900 0 0 1 12 6.300a4.900 4.900 0 0 1 8.500 2.600C20.500 15 12 20.500 12 20.500Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<script src="js/i18n.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
