@@ -1,0 +1,15 @@
+/* Aplica sobre js/i18n.js los cambios guardados desde el panel /admin (data/content.json).
+ * Lo usan: el servidor (genera js/content.js), tools/prerender.mjs y el propio panel. */
+(function (root) {
+  function apply(w, o) {
+    if (!o) return w;
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (k === 'EN_T') { ['es', 'en'].forEach(function (l) { w.EN_T[l] = Object.assign({}, w.EN_T[l], (v || {})[l]); }); }
+      else if (k === 'EN_CONFIG' || k === 'EN_ALT') w[k] = Object.assign({}, w[k], v);
+      else w[k] = v;
+    });
+    return w;
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = apply; else root.ENApplyContent = apply;
+})(typeof window !== 'undefined' ? window : this);

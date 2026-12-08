@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -23,6 +24,11 @@ if (!SITE) { console.error('Falta la URL del sitio. Ej.: SITE_URL=https://www.tu
 
 // ---- datos (js/i18n.js asigna window.EN_*)
 const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/i18n.js'), 'utf8'), ctx);
+// ---- cambios guardados desde el panel /admin (data/content.json): el contenido publicado los incluye
+const DATA = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
+const applyContent = createRequire(import.meta.url)(path.join(ROOT, 'js/content-apply.js'));
+let overrides = null; try { overrides = JSON.parse(fs.readFileSync(path.join(DATA, 'content.json'), 'utf8')); } catch (e) { /* sin cambios del panel */ }
+if (overrides) applyContent(ctx.window, overrides);
 const W = ctx.window; const T = W.EN_T.es; const EXPS = W.EN_EXPERIENCES; const IMMS = W.EN_IMMERSIONS; const PROPS = W.EN_PROPS; const CASAO = W.EN_CASAO.es;
 const template = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
@@ -98,11 +104,13 @@ function build(page) {
 // ---- salida
 fs.rmSync(DIST, { recursive: true, force: true }); fs.mkdirSync(DIST, { recursive: true });
 for (const d of ['assets', 'css', 'js']) fs.cpSync(path.join(ROOT, d), path.join(DIST, d), { recursive: true });
+if (fs.existsSync(path.join(DATA, 'uploads'))) fs.cpSync(path.join(DATA, 'uploads'), path.join(DIST, 'assets', 'uploads'), { recursive: true });   // fotos subidas desde el panel
+if (overrides) fs.writeFileSync(path.join(DIST, 'js', 'content.js'), '(' + applyContent.toString() + ')(window,' + JSON.stringify(overrides).replace(/</g, '\\u003c') + ');\n');   // el sitio estático lee los mismos cambios
 const pages = [{ path: '', kind: 'home', view: 'home', title: 'Entre Nieblas — Aventura y tradición | Operadora turística en La Merced, Caldas', desc: 'Operadora turística en La Merced, Caldas. Experiencias, inmersiones y propuestas creadas desde el territorio y con su comunidad.' }];
 for (const [k, v] of Object.entries(VIEWS)) pages.push({ path: k + '/', kind: k === 'casao' ? 'casao' : 'view', view: k, title: `${v.title} | Entre Nieblas`, desc: v.desc });
 for (const e of EXPS) if (e.slug !== 'ruta-del-casao') pages.push({ path: `experiencias/${e.slug}/`, kind: 'exp', view: 'experiencias', exp: e, title: `${e.es.t} | Entre Nieblas`, desc: cut(e.es.d, 158) });
 for (const p of pages) { p.url = SITE + '/' + p.path; build(p); }
 
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${p.url}</loc></url>`).join('\n')}\n</urlset>\n`);
-fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`Listo: ${pages.length} páginas + sitemap.xml + robots.txt en ${DIST}\nSitio: ${SITE}`);

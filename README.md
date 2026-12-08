@@ -11,6 +11,29 @@ node serve.js 4173      # abrir http://127.0.0.1:4173
 `?intro=0` salta la entrada (la ventana que se abre); sin ese parámetro se muestra en cada carga y se puede saltar.
 `serve.js` comprime el texto (gzip) para parecerse a un hosting real.
 
+## Panel de administración (`/admin`)
+
+`node serve.js` también sirve el panel y su API: **http://127.0.0.1:4173/admin/**. Es la parte con servidor del proyecto
+(Node, sin dependencias), así que necesita un hosting que ejecute Node (VPS, Render, Railway…); en un hosting solo estático
+el sitio público funciona igual, pero el panel no.
+
+- **Primer ingreso:** abre `/admin/` desde el mismo computador donde corre el servidor y crea el usuario y la contraseña
+  (o, en cualquier servidor: `node tools/admin-user.js tu-usuario`). Contraseña con scrypt, sesión de 7 días en cookie firmada,
+  máximo 8 intentos fallidos por IP cada 15 min. Detrás de un proxy HTTPS define `TRUST_PROXY=1`.
+- **Contenido del sitio:** portada y fotos, experiencias, inmersiones, propuestas, Ruta del Casao, comunidad y valores,
+  contacto y redes, preguntas frecuentes y «Todos los textos» (ES/EN). Al guardar, el cambio se ve de inmediato en el sitio;
+  «Restaurar original» vuelve a lo de `js/i18n.js`. Las fotos subidas se reducen a WebP (usa `python3` + Pillow).
+- **Gestión:** resumen, solicitudes (llegan desde «Arma tu viaje»), clientes y los cuatro documentos —cotización (COT),
+  cuenta de cobro (CC), cuenta de pago (CP) e itinerario (IT)— con consecutivo automático, estados, valor en letras,
+  idioma ES/EN, conversión (cotización → cuenta de cobro / itinerario) y **PDF** con «PDF / Imprimir» (en el diálogo de
+  impresión elige «Guardar como PDF», tamaño A4 y desactiva «Encabezados y pies de página»).
+- **Datos de la empresa** (NIT, RNT, régimen, cuentas bancarias, firma, condiciones): se llenan una sola vez en
+  *Configuración → Datos de la empresa*; no hay datos legales inventados.
+- **Dónde se guarda todo:** carpeta `data/` (JSON + `data/uploads/`), fuera de git. Haz copia de esa carpeta o usa
+  *Cuenta y respaldo → Descargar respaldo*. `DATA_DIR=/ruta` la cambia.
+- `tools/prerender.mjs` incluye los cambios del panel (`data/content.json`) al generar `dist/`; vuelve a correrlo si necesitas
+  refrescar el HTML para buscadores. `/admin/` y `/api/` quedan fuera de `robots.txt`.
+
 ## Publicar (con páginas reales para buscadores)
 
 El sitio es una SPA por "vistas" (`#experiencias`, `#casao` …). Para que Google y las redes vean una página por vista
@@ -53,5 +76,7 @@ js/main.js            entrada, niebla, paralaje, vistas, catálogo, "Mi viaje", 
 assets/img/           imágenes optimizadas (WebP/AVIF)    assets/fonts/  tipografías    assets/*.mp4  video de entrada
 tools/prerender.mjs   genera dist/ con páginas por vista, sitemap y robots
 tools/optimize-images.py   genera assets/img a partir de las fotos originales
-serve.js              servidor estático local
+serve.js              servidor local (estáticos + API del panel)
+server/               API, autenticación y almacenamiento JSON del panel
+admin/                panel /admin (HTML, CSS y JS sin dependencias)
 ```

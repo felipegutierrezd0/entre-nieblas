@@ -606,6 +606,7 @@ html:not([data-view="home"]) .manifest { display: none; }
 /* ================= Fase 1: carga, navegación y ritmo ================= */
 /* Entrada: se ve el poster al instante (nunca blanco vacío) y se puede saltar */
 .has-intro .intro { background: #fff url("../assets/img/intro-poster.webp") center / cover no-repeat; transition: opacity .45s var(--ease), visibility .45s; }
+@media (max-width: 900px) { .has-intro .intro { background-image: url("../assets/img/intro-poster-m.webp"); } }
 @media (orientation: portrait) { .has-intro .intro { background-size: contain; transition-duration: .45s; } }
 .intro__skip { position: absolute; right: 20px; bottom: 22px; z-index: 2; padding: 10px 20px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(38, 48, 31, .3); background: rgba(255, 253, 248, .75); backdrop-filter: blur(6px); color: var(--deep); font-weight: 600; font-size: .88rem; letter-spacing: .02em; transition: background .3s, color .3s; }
 .intro__skip:hover { background: var(--deep); color: #fff; }

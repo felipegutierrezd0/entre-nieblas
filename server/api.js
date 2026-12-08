@@ -1,0 +1,187 @@
+/* API del panel /admin y de la solicitud pública del formulario «Arma tu viaje». */
+const fs = require('fs');
+const path = require('path');
+const { execFile } = require('child_process');
+const store = require('./store');
+const auth = require('./auth');
+
+const ROOT = path.join(__dirname, '..');
+const CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ'];
+const ARRAY_KEYS = new Set(['EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS']);
+const DOC_TYPES = Object.keys(store.PREFIX);
+
+const COMPANY_DEFAULT = {
+  name: 'Entre Nieblas S.A.S.', slogan: 'Aventura y tradición', nit: '', regime: '', rnt: '', legalRep: '', legalRepId: '',
+  address: 'La Merced, Caldas, Colombia', phone: '', email: 'gerenciaentrenieblas@gmail.com', web: '',
+  banks: [], signature: '', signer: '', signerRole: '',
+  defaults: { ivaPct: 0, validityDays: 15, currency: 'COP' },
+  terms: {
+    cotizacion: 'Los valores corresponden al servicio descrito y pueden variar según el número de personas, la fecha y las condiciones climáticas. La reserva se confirma con el pago del anticipo acordado.',
+    cobro: 'Agradecemos realizar el pago por transferencia a la cuenta indicada y enviar el soporte al correo de contacto.',
+    pago: 'Pago por los servicios prestados en el marco de la operación turística de Entre Nieblas S.A.S.',
+    itinerario: 'La programación está sujeta a las condiciones meteorológicas, la disponibilidad de los aliados y la logística de los desplazamientos.'
+  }
+};
+
+const send = (res, code, obj, headers) => { res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers)); res.end(JSON.stringify(obj)); };
+const fail = (res, code, msg) => send(res, code, { error: msg });
+function body(req, max) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > max) { reject(Object.assign(new Error('too big'), { code: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+async function jsonBody(req, max) {
+  const b = await body(req, max || 1e6);
+  try { const o = JSON.parse(b.toString() || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { throw Object.assign(new Error('bad json'), { code: 400 }); }
+}
+const str = (v, n) => String(v == null ? '' : v).slice(0, n || 500);
+const run = (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { timeout: 30000 }, (e, out, err) => (e ? no(new Error(err || e.message)) : ok(out))));
+
+/* ---- contenido del sitio ---- */
+function validContent(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return 'Formato inválido';
+  for (const k of Object.keys(o)) {
+    if (!CONTENT_KEYS.includes(k)) return 'Clave no permitida: ' + k;
+    if (ARRAY_KEYS.has(k) && !Array.isArray(o[k])) return k + ' debe ser una lista';
+    if (ARRAY_KEYS.has(k) && o[k].some((x) => !x || typeof x.id !== 'string' || !x.id)) return k + ': cada elemento necesita un id';
+  }
+  return '';
+}
+function contentJs() {
+  const apply = require('../js/content-apply.js'); const c = store.read('content', null);
+  if (!c || !Object.keys(c).length) return '/* Sin cambios del panel */\n';
+  return '(' + apply.toString() + ')(window,' + JSON.stringify(c).replace(/</g, '\\u003c') + ');\n';
+}
+
+/* ---- imágenes ---- */
+function imageList() {
+  const out = []; const seen = new Set();
+  try {
+    for (const f of fs.readdirSync(path.join(ROOT, 'assets', 'img'))) {
+      const m = /^(c\d+|wide-[a-z]+)-(\d+)\.webp$/.exec(f); if (!m || seen.has(m[1])) continue; seen.add(m[1]);
+      out.push({ path: m[1] + '.jpg', thumb: 'assets/img/' + m[1] + '-' + (m[1].startsWith('wide') ? 640 : 160) + '.webp', base: true });
+    }
+  } catch (e) { /* sin imágenes base */ }
+  try {
+    for (const f of fs.readdirSync(path.join(store.DATA, 'uploads')).sort().reverse()) if (/\.(webp|jpg|png)$/.test(f)) out.push({ path: 'uploads/' + f, thumb: 'assets/uploads/' + f });
+  } catch (e) { /* sin subidas */ }
+  return out;
+}
+function kind(b) {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (b.slice(0, 4).toString('hex') === '89504e47') return 'png';
+  if (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') return 'webp';
+  return '';
+}
+async function upload(req, res, q) {
+  const b = await body(req, 12e6); const k = kind(b); if (!k) return fail(res, 415, 'Solo se admiten fotos JPG, PNG o WebP.');
+  const slug = str(q.get('name') || 'foto', 60).replace(/\.\w+$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'foto';
+  const name = slug + '-' + store.uid() + '.webp'; const dst = path.join(store.DATA, 'uploads', name); const tmp = dst + '.' + k;
+  fs.writeFileSync(tmp, b);
+  try { await run('python3', [path.join(ROOT, 'tools', 'img-upload.py'), tmp, dst, '1600']); fs.unlinkSync(tmp); }
+  catch (e) {
+    if (k === 'webp' && b.length <= 3e6) fs.renameSync(tmp, dst);   // sin Pillow: se acepta un WebP liviano tal cual
+    else { fs.unlinkSync(tmp); return fail(res, 500, 'No se pudo procesar la foto (instala Python 3 con Pillow o sube un WebP de menos de 3 MB).'); }
+  }
+  send(res, 200, { path: 'uploads/' + name, thumb: 'assets/uploads/' + name });
+}
+
+/* ---- registros ---- */
+const DOC_STATUS = { cotizacion: ['borrador', 'enviada', 'aceptada', 'rechazada'], cobro: ['borrador', 'enviada', 'pagada', 'anulada'], pago: ['borrador', 'programado', 'pagado', 'anulado'], itinerario: ['borrador', 'confirmado', 'realizado', 'cancelado'] };
+function cleanDoc(d, old) {
+  if (!DOC_TYPES.includes(d.type)) return 'Tipo de documento inválido';
+  if (JSON.stringify(d).length > 3e5) return 'Documento demasiado grande';
+  if (!DOC_STATUS[d.type].includes(d.status)) d.status = 'borrador';
+  if (old) { d.number = old.number; d.type = old.type; } else d.number = store.nextNumber(d.type);
+  return '';
+}
+function cleanRequest(o) {
+  return { name: str(o.name, 120), contact: str(o.contact, 120), date: str(o.date, 20), people: Math.max(0, Math.min(500, +o.people || 0)), who: str(o.who, 30), days: str(o.days, 10),
+    mood: Array.isArray(o.mood) ? o.mood.slice(0, 8).map((x) => str(x, 20)) : [], notes: str(o.notes, 1000), text: str(o.text, 2000), trip: Array.isArray(o.trip) ? o.trip.slice(0, 20).map((x) => str(x, 30)) : [], lang: o.lang === 'en' ? 'en' : 'es', status: 'nueva' };
+}
+
+async function handle(req, res, url) {
+  const p = url.pathname; const m = req.method; const seg = p.split('/').filter(Boolean).slice(1);   // ['content'] …
+  try {
+    /* --- públicas --- */
+    if (m === 'POST' && seg[0] === 'requests' && !seg[1]) {
+      if (!auth.limit('req:' + auth.ip(req), 10, 36e5)) return fail(res, 429, 'Demasiadas solicitudes');
+      const o = await jsonBody(req, 2e4); if (o.website) return send(res, 200, { ok: true });   // trampa para bots
+      const r = cleanRequest(o); if (!r.name || !r.contact) return fail(res, 400, 'Faltan datos');
+      store.col.add('requests', r); return send(res, 200, { ok: true });
+    }
+    if (m === 'GET' && seg[0] === 'session') return send(res, 200, { authed: !!auth.readToken(req), setup: !auth.hasAdmin(), canSetup: auth.isLocal(req) });
+    if (m !== 'GET' && req.headers['x-requested-with'] !== 'admin') return fail(res, 403, 'Solicitud no permitida');
+    if (m === 'POST' && seg[0] === 'setup') {
+      if (auth.hasAdmin()) return fail(res, 409, 'Ya existe una cuenta');
+      if (!auth.isLocal(req)) return fail(res, 403, 'La cuenta inicial solo se crea desde el computador donde corre el servidor (o con: node tools/admin-user.js)');
+      const o = await jsonBody(req, 1e4); const u = str(o.user, 60).trim(); const pw = String(o.password || '');
+      if (u.length < 3) return fail(res, 400, 'El usuario necesita al menos 3 caracteres'); if (pw.length < 8) return fail(res, 400, 'La contraseña necesita al menos 8 caracteres');
+      auth.setCredentials(u, pw); return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(auth.makeToken(), req) });
+    }
+    if (m === 'POST' && seg[0] === 'login') {
+      const key = 'login:' + auth.ip(req);
+      if (auth.blocked(key, 8, 9e5)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
+      const o = await jsonBody(req, 1e4);
+      if (!auth.hasAdmin() || !auth.check(str(o.user, 60), str(o.password, 200))) { auth.fail(key); return fail(res, 401, 'Usuario o contraseña incorrectos'); }
+      auth.clear(key);
+      return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(auth.makeToken(), req) });
+    }
+    if (m === 'POST' && seg[0] === 'logout') return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie('', req, true) });
+
+    /* --- todo lo demás exige sesión --- */
+    if (!auth.readToken(req)) return fail(res, 401, 'Sesión no iniciada');
+
+    if (m === 'POST' && seg[0] === 'password') {
+      const o = await jsonBody(req, 1e4); const a = auth.load();
+      if (!auth.check(a.user, str(o.current, 200))) return fail(res, 400, 'La contraseña actual no coincide');
+      if (String(o.next || '').length < 8) return fail(res, 400, 'La nueva contraseña necesita al menos 8 caracteres');
+      auth.setCredentials(a.user, String(o.next)); return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(auth.makeToken(), req) });
+    }
+    if (seg[0] === 'content' && !seg[1]) {
+      if (m === 'GET') return send(res, 200, store.read('content', {}));
+      if (m === 'PUT') { const o = await jsonBody(req, 3e6); const e = validContent(o); if (e) return fail(res, 400, e); store.write('content', o); return send(res, 200, { ok: true }); }
+    }
+    if (seg[0] === 'company' && !seg[1]) {
+      if (m === 'GET') return send(res, 200, Object.assign({}, COMPANY_DEFAULT, store.read('company', {})));
+      if (m === 'PUT') { const o = await jsonBody(req, 2e6); store.write('company', o); return send(res, 200, o); }
+    }
+    if (seg[0] === 'images' && m === 'GET') return send(res, 200, imageList());
+    if (seg[0] === 'upload') {
+      if (m === 'POST') return await upload(req, res, url.searchParams);
+      if (m === 'DELETE') { const f = path.basename(str(url.searchParams.get('path'), 200)); try { fs.unlinkSync(path.join(store.DATA, 'uploads', f)); } catch (e) { /* ya no existe */ } return send(res, 200, { ok: true }); }
+    }
+    if (seg[0] === 'backup' && m === 'GET') {
+      const all = { exported: new Date().toISOString(), content: store.read('content', {}), company: store.read('company', {}), counters: store.read('counters', {}) };
+      for (const c of store.COLS) all[c] = store.read(c, []);
+      return send(res, 200, all, { 'Content-Disposition': 'attachment; filename="entre-nieblas-respaldo-' + new Date().toISOString().slice(0, 10) + '.json"' });
+    }
+    if (store.COLS.has(seg[0])) {
+      const c = seg[0]; const id = seg[1];
+      if (!id && m === 'GET') return send(res, 200, store.col.all(c));
+      if (id && m === 'GET') { const r = store.col.get(c, id); return r ? send(res, 200, r) : fail(res, 404, 'No existe'); }
+      if (!id && m === 'POST') {
+        const o = await jsonBody(req, 4e5);
+        if (c === 'docs') { const e = cleanDoc(o, null); if (e) return fail(res, 400, e); }
+        return send(res, 200, store.col.add(c, o));
+      }
+      if (id && m === 'PUT') {
+        const old = store.col.get(c, id); if (!old) return fail(res, 404, 'No existe');
+        const o = await jsonBody(req, 4e5);
+        if (c === 'docs') { const e = cleanDoc(o, old); if (e) return fail(res, 400, e); }
+        return send(res, 200, store.col.put(c, id, o));
+      }
+      if (id && m === 'DELETE') {
+        const old = store.col.get(c, id); if (!old) return fail(res, 404, 'No existe');
+        if (c === 'docs' && old.status !== 'borrador') return fail(res, 409, 'Solo se eliminan borradores; los demás documentos se anulan para conservar el consecutivo.');
+        store.col.del(c, id); return send(res, 200, { ok: true });
+      }
+    }
+    return fail(res, 404, 'No encontrado');
+  } catch (e) { return fail(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, e.code === 413 ? 'Archivo demasiado grande' : e.code === 400 ? 'Formato inválido' : 'Error del servidor'); }
+}
+
+module.exports = { handle, contentJs };

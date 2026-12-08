@@ -17,10 +17,11 @@
   const imgBase = (f) => f.replace(/\.\w+$/, '');
   const imgWide = (f) => imgBase(f).startsWith('wide');
   const BASE = root.dataset.base || '';   // las páginas prerenderizadas en subcarpetas lo fijan (p. ej. '../')
-  const imgSrcset = (f) => IMG_W[imgWide(f) ? 'w' : 'c'].map((w) => `${BASE}assets/img/${imgBase(f)}-${w}.webp ${w}w`).join(', ');
-  const imgSrc = (f) => `${BASE}assets/img/${imgBase(f)}-${IMG_W[imgWide(f) ? 'w' : 'c'][1]}.webp`;
+  const isUp = (f) => f.startsWith('uploads/');   // fotos subidas desde el panel /admin (una sola medida)
+  const imgSrcset = (f) => isUp(f) ? '' : IMG_W[imgWide(f) ? 'w' : 'c'].map((w) => `${BASE}assets/img/${imgBase(f)}-${w}.webp ${w}w`).join(', ');
+  const imgSrc = (f) => isUp(f) ? `${BASE}assets/${f}` : `${BASE}assets/img/${imgBase(f)}-${IMG_W[imgWide(f) ? 'w' : 'c'][1]}.webp`;
   const altOf = (f) => { const a = (window.EN_ALT || {})[imgBase(f)]; return a ? (a[lang] || a.es) : ''; };
-  const pic = (f, sizes, o) => { o = o || {}; const wd = imgWide(f); return `<img src="${imgSrc(f)}" srcset="${imgSrcset(f)}" sizes="${sizes}" alt="${o.alt || ''}" width="${o.w || (wd ? 1600 : 756)}" height="${o.h || (wd ? 840 : 1009)}"${o.eager ? '' : ' loading="lazy"'} decoding="async">`; };
+  const pic = (f, sizes, o) => { o = o || {}; const wd = imgWide(f); return `<img src="${imgSrc(f)}"${isUp(f) ? '' : ` srcset="${imgSrcset(f)}" sizes="${sizes}"`} alt="${o.alt || ''}" width="${o.w || (wd ? 1600 : 756)}" height="${o.h || (wd ? 840 : 1009)}"${o.eager ? '' : ' loading="lazy"'} decoding="async">`; };
   const goTo = (el, block) => el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: block || 'start' });
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -292,7 +293,7 @@
     return { v: VIEWS.includes(v) ? v : 'home', d: e ? e.id : null };
   }
   const WIDE_POS = [15, 85, 50, 30, 80, 10, 25, 55, 90];
-  function wideFor(e) { if (e.route || imgWide(e.img)) return { f: imgWide(e.img) ? e.img : 'wide-b.jpg', x: 50 }; const n = +(e.img.match(/c(\d)/) || [0, 1])[1]; return { f: n <= 3 ? 'wide-c.jpg' : n <= 6 ? 'wide-a.jpg' : 'wide-b.jpg', x: WIDE_POS[n - 1] || 50 }; }
+  function wideFor(e) { if (isUp(e.img)) return { f: e.img, x: 50 }; if (e.route || imgWide(e.img)) return { f: imgWide(e.img) ? e.img : 'wide-b.jpg', x: 50 }; const n = +(e.img.match(/c(\d)/) || [0, 1])[1]; return { f: n <= 3 ? 'wide-c.jpg' : n <= 6 ? 'wide-a.jpg' : 'wide-b.jpg', x: WIDE_POS[n - 1] || 50 }; }
   // El foco se queda dentro de la ventana modal: Tab/Shift+Tab dan la vuelta entre su primer y último elemento
   function trapFocus(dlg) {
     dlg.addEventListener('keydown', (e) => {
@@ -445,12 +446,20 @@
     const copy = (txt) => (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject());
     $('#resSend').addEventListener('click', () => {
       const txt = box.value.trim();
+      sendRequest(f, txt);
       if (CFG.whatsapp) { window.open(waUrl(txt), '_blank', 'noopener'); return; }
       const d = $('#resDemo'); d.hidden = false; d.textContent = t('res.demo2'); copy(txt).catch(() => {});
       console.info('[Entre Nieblas] Configura EN_CONFIG.whatsapp en js/i18n.js');
     });
     $('#resCopy').addEventListener('click', (e) => { copy(box.value).then(() => { e.target.textContent = t('res.copied'); }).catch(() => {}); });
     $('#resBack').addEventListener('click', () => showStep(4, true));
+  }
+  // Avisa al panel /admin (si el servidor lo tiene); en un hosting estático falla en silencio y el envío por WhatsApp sigue igual.
+  function sendRequest(f, text) {
+    try {
+      fetch(BASE + 'api/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ name: f.name.value.trim(), contact: f.contact.value.trim(), date: f.date.value, people: +f.people.value || 0, who: wiz.who, days: wiz.days, mood: Array.from(wiz.mood), notes: f.msg.value.trim(), text, trip: Array.from(trip), lang, website: '' }) }).catch(() => {});
+    } catch (e) { /* ignorar */ }
   }
   function resetWiz() {
     const f = $('#wizForm'); wiz.who = null; wiz.days = null; wiz.mood = new Set(); wiz.max = 1; wiz.step = 1;
@@ -559,7 +568,7 @@
   function setupFog() {
     const c = $('#fog'); if (!c || reduced) return;
     const ctx = c.getContext('2d'); const hero = $('#inicio');
-    let w = 0, h = 0, layers = [], mask, mctx, running = false, last = 0, idle = 0, px = -1, py = -1, ghost = 0, active = false;
+    let w = 0, h = 0, layers = [], mask, mctx, running = false, last = 0, px = -1, py = -1, active = false;
     // capa de niebla: manchas suaves y alargadas, con deriva propia
     function makeLayer(seed, count, rMin, rMax, stretch, alpha, speed) {
       const tw = w * 2; const cv = document.createElement('canvas'); cv.width = tw; cv.height = h; const g = cv.getContext('2d'); const rand = rng(seed);
@@ -587,8 +596,6 @@
     function frame(ts) {
       if (!running) return; const dt = Math.min(48, ts - last || 16); last = ts;
       mctx.globalCompositeOperation = 'source-over'; mctx.fillStyle = `rgba(0,0,0,${0.0045 * dt / 16})`; mctx.fillRect(0, 0, w, h);
-      idle += dt;
-      if (idle > (finePointer ? 3200 : 700)) { ghost += dt * (finePointer ? 0.00045 : 0.0007); erase(w * (0.5 + 0.34 * Math.sin(ghost * 1.3)), h * (0.58 + 0.2 * Math.sin(ghost * 2.1 + 1)), finePointer ? 0.45 : 0.6); }
       ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h);
       layers.forEach((l) => { l.off = ((l.off + dt * l.speed * (w / 640)) % l.tw + l.tw) % l.tw; ctx.drawImage(l.cv, -l.off, 0); ctx.drawImage(l.cv, l.tw - l.off, 0); });
       ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(mask, 0, 0);
@@ -600,11 +607,11 @@
     hero.addEventListener('pointermove', (e) => {
       const rect = c.getBoundingClientRect(); const x = (e.clientX - rect.left) / rect.width * w, y = (e.clientY - rect.top) / rect.height * h;
       if (px >= 0) { const dx = x - px, dy = y - py, n = Math.ceil(Math.hypot(dx, dy) / 8); for (let i = 1; i <= n; i++) erase(px + dx * i / n, py + dy * i / n, 0.55); } else erase(x, y, 0.8);
-      px = x; py = y; idle = 0; if (!active) { active = true; $('#fogHint').classList.add('is-gone'); }
+      px = x; py = y; if (!active) { active = true; $('#fogHint').classList.add('is-gone'); }
     }, { passive: true });
     hero.addEventListener('pointerdown', (e) => {   // un toque abre un claro
       const rect = c.getBoundingClientRect(); erase((e.clientX - rect.left) / rect.width * w, (e.clientY - rect.top) / rect.height * h, 1);
-      px = -1; idle = 0; if (!active) { active = true; $('#fogHint').classList.add('is-gone'); }
+      px = -1; if (!active) { active = true; $('#fogHint').classList.add('is-gone'); }
     }, { passive: true });
     hero.addEventListener('pointerleave', () => { px = -1; }); hero.addEventListener('pointercancel', () => { px = -1; });
     new IntersectionObserver((es) => es.forEach((x) => (x.isIntersecting && !document.hidden ? start() : stop()))).observe(hero);
@@ -789,6 +796,7 @@
   const saved = store.get('en-lang');
   lang = saved || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
   $$('[data-prerender]').forEach((n) => n.remove());   // contenido para buscadores: el JS dibuja el real
+  if (CFG.hero) { const im = $('.hero__bg img'); if (im) { $$('.hero__bg source').forEach((x) => x.remove()); im.removeAttribute('srcset'); im.removeAttribute('sizes'); im.src = BASE + 'assets/' + CFG.hero; } }   // portada cambiada desde /admin
   loadWiz(); applyStatic(); renderAll(); setupRail(); setupSearch(); setupWizard(); setupFaq(); setupDetail(); setupTrip(); setupEvents(); setupChrome(); setupParallax(); setupStats(); setupIntro();
   window.addEventListener('popstate', () => {
     const { v, d } = parseHash(); const dlg = $('#detail');
