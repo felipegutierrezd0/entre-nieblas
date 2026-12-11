@@ -40,6 +40,7 @@ Las fotos del recorrido van repartidas por las vistas (no hay galería): manifie
 Ruta del Casao, Inmersiones, Comunidad, Nosotros y el cierre; los dos videos están en Nosotros. Cada foto es una ventana con marco y
 dos postigos de niebla que se abren al llegar a ella (`js/story.js`, bloque «Claros» al final de `css/styles.css`).
 
+- **Desde el panel:** `/admin` → *Fotos y videos del recorrido*: cambiar la foto de cada lugar, subir nuevas (se reducen a WebP), ajustar encuadre, acercamiento, marco en arco y textos ES/EN, y añadir, reordenar o quitar videos MP4 (hasta 80 MB; el póster se toma del video).
 - **Datos** (tamaños, recorte, tono, pies y alt ES/EN): `window.EN_STORY` en `js/i18n.js`.
 - **Nuevas fotos:** `python3 tools/optimize-story.py <carpeta>` genera `assets/img/story/<nombre>-<ancho>.webp` e imprime el JSON
   (ancho, alto, color) para `EN_STORY`. Los originales están en `../web-originals/story/`.

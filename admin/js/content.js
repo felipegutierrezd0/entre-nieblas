@@ -40,6 +40,8 @@
     return body;
   }
 
+  A.frame = frame;
+
   /* ---- páginas de objeto único (formulario completo) ---- */
   function objectPage(main, o) {
     const body = frame(main, o); const work = o.load();

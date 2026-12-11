@@ -16,21 +16,21 @@
   const L = () => (root.lang === 'en' ? 'en' : 'es');
   const t = (k) => { const T = window.EN_T; return (T[L()] && T[L()][k]) || T.es[k] || ''; };
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const ARCH = new Set(['artesano', 'iglesia-fachada']);
+  const slot = (k) => (D.slots || {})[k] || '';   // qué foto va en cada lugar (se cambia desde /admin)
   root.classList.add('js-claros');
 
   /* ---------- foto en su ventana ---------- */
   function html(name, o) {
     const p = D.photos[name]; if (!p) return ''; o = o || {}; const l = L();
-    const base = `${BASE}assets/img/story/${name}-`;
-    const set = p.s.map((w) => `${base}${w}.webp ${w}w`).join(', '); const src = `${base}${p.s[Math.min(1, p.s.length - 1)]}.webp`;
-    const style = `--ar:${p.ar};--pos:${p.pos};--zoom:${p.zoom};${p.origin ? `--origin:${p.origin};` : ''}--tone:${p.c};--lq:url(${p.lq})`;
+    const base = `${BASE}assets/img/story/${name}-`;   // las fotos subidas desde el panel (p.up) tienen una sola medida
+    const set = p.up ? '' : p.s.map((w) => `${base}${w}.webp ${w}w`).join(', '); const src = p.up ? `${BASE}assets/${p.up}` : `${base}${p.s[Math.min(1, p.s.length - 1)]}.webp`;
+    const style = `--ar:${p.ar};--pos:${p.pos};--zoom:${p.zoom};${p.origin ? `--origin:${p.origin};` : ''}--tone:${p.c};${p.lq ? `--lq:url(${p.lq})` : ''}`;
     const cap = p.cap[l] ? `<figcaption class="claro__cap">${p.tag[l] ? `<span class="hand">${esc(p.tag[l])}</span>` : ''}<small>${esc(p.cap[l])}</small></figcaption>` : '';
-    return `<figure class="claro${ARCH.has(name) ? ' claro--arch' : ''}${o.cls ? ' ' + o.cls : ''}" data-m="${name}" style="${style}"><div class="claro__frame"><div class="claro__pane">`
-      + `<img src="${src}" srcset="${set}" sizes="${o.sizes || '(max-width: 700px) 70vw, 340px'}" alt="${esc(p.alt[l])}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">`
+    return `<figure class="claro${p.arch ? ' claro--arch' : ''}${o.cls ? ' ' + o.cls : ''}" data-m="${name}" style="${style}"><div class="claro__frame"><div class="claro__pane">`
+      + `<img src="${src}"${set ? ` srcset="${set}" sizes="${o.sizes || '(max-width: 700px) 70vw, 340px'}"` : ''} alt="${esc(p.alt[l])}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">`
       + `<i class="claro__fog claro__fog--l" aria-hidden="true"></i><i class="claro__fog claro__fog--r" aria-hidden="true"></i></div></div>${o.nocap ? '' : cap}</figure>`;
   }
-  const node = (name, o) => { const tp = document.createElement('template'); tp.innerHTML = html(name, o); return tp.content.firstElementChild; };
+  const node = (name, o) => { const tp = document.createElement('template'); tp.innerHTML = html(name, o); return tp.content.firstElementChild || document.createComment(''); };
 
   // Abre por IntersectionObserver los claros que no usan el scroll del navegador (o si este no lo soporta)
   const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('is-open'); io.unobserve(x.target); } }), { threshold: 0.3 });
@@ -46,7 +46,7 @@
     });
   }
   function hydrate() {
-    $$('[data-claro]').forEach((el) => { const tp = document.createElement('template'); tp.innerHTML = html(el.dataset.claro, { cls: el.dataset.cls, sizes: el.dataset.sizes }); if (tp.content.firstElementChild) el.replaceWith(tp.content.firstElementChild); });
+    $$('[data-slot]').forEach((el) => { const tp = document.createElement('template'); tp.innerHTML = html(slot(el.dataset.slot), { cls: el.dataset.cls, sizes: el.dataset.sizes }); if (tp.content.firstElementChild) el.replaceWith(tp.content.firstElementChild); else el.remove(); });
     mount(document);
   }
   function refresh() {   // al cambiar de idioma: alt y pies
@@ -59,11 +59,13 @@
   }
 
   /* ---------- Home: mirilla del manifiesto (escritorio) y claros intercalados (móvil) ---------- */
-  const MANI = ['iglesia-techos', 'feria', 'finca-rosada'];
-  const manifestFig = (i) => html(MANI[i], { cls: `claro--inline claro--io ${i === 1 ? 'claro--l' : 'claro--r'}`, sizes: '(max-width: 700px) 66vw, 320px' });
+  const MANI = [0, 1, 2].map((i) => 'manifest' + i);
+  const manifestFig = (i) => html(slot(MANI[i]), { cls: `claro--inline claro--io ${i === 1 ? 'claro--l' : 'claro--r'}`, sizes: '(max-width: 700px) 66vw, 320px' });
   function buildMirilla() {
     const m = $('#mirilla'); if (!m) return;
-    m.innerHTML = `<div class="mirilla__stack">${MANI.map((n) => html(n, { cls: 'claro--m claro--tie', sizes: '320px' })).join('')}</div>`; mount(m);
+    const figs = MANI.map((k) => html(slot(k), { cls: 'claro--m claro--tie', sizes: '320px' }));
+    if (!figs.some(Boolean)) { m.remove(); return; }
+    m.innerHTML = `<div class="mirilla__stack">${figs.join('')}</div>`; mount(m);
   }
   let cur = -1;
   function manifestProgress(p) {
@@ -75,11 +77,11 @@
   }
 
   /* ---------- Ruta del Casao: una foto por parada (según lo que dice la parada) ---------- */
-  const STOP = [[/parapente|paragl/i, 'parapente'], [/mirador|viewpoint/i, 'canon-cauca'], [/templo|church/i, 'iglesia-fachada']];
-  const stopMedia = (title) => { const m = STOP.find((x) => x[0].test(title)); return m ? html(m[1], { cls: 'claro--tie claro--stop', sizes: '(max-width: 1020px) 90vw, 260px' }) : ''; };
+  const STOP = [[/parapente|paragl/i, 'stopParapente'], [/mirador|viewpoint/i, 'stopMiradores'], [/templo|church/i, 'stopTemplo']];
+  const stopMedia = (title) => { const m = STOP.find((x) => x[0].test(title)); return m ? html(slot(m[1]), { cls: 'claro--tie claro--stop', sizes: '(max-width: 1020px) 90vw, 260px' }) : ''; };
 
   /* ---------- Experiencias: dos claros dentro del carril, con un poco de profundidad al deslizar ---------- */
-  function railFigs() { return [node('sendero-flores', { cls: 'claro--rail claro--io', sizes: '320px' }), node('fiambre', { cls: 'claro--rail claro--io', sizes: '320px' })]; }
+  function railFigs() { return ['rail0', 'rail1'].map((k) => node(slot(k), { cls: 'claro--rail claro--io', sizes: '320px' })); }
   function railParallax(rail) {
     if (reduced) return; const rr = rail.getBoundingClientRect(); const mid = rr.left + rr.width / 2;
     $$('.claro--rail', rail).forEach((f) => { const r = f.getBoundingClientRect(); const x = Math.max(-1, Math.min(1, (r.left + r.width / 2 - mid) / (rr.width / 2 + r.width / 2))); f.style.setProperty('--dx', (-x * 26).toFixed(1) + 'px'); });
@@ -95,9 +97,8 @@
   };
   const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-  function player(ph, i) {
-    const d = D.videos.find((x) => x.id === ph.dataset.vid); if (!d) return;
-    const fig = document.createElement('figure'); fig.className = 'vwin'; fig.dataset.id = d.id; fig.style.cssText = `--ar:${d.w}/${d.h};--tone:${d.c}`;
+  function player(d, i) {
+    const fig = document.createElement('figure'); fig.className = 'vwin' + (d.w > d.h ? ' vwin--land' : ''); fig.dataset.id = d.id; fig.style.cssText = `--ar:${d.w}/${d.h};--tone:${d.c}`;
     fig.innerHTML = `<div class="claro__frame"><div class="claro__pane vwin__pane">
         <video preload="none" playsinline controls poster="${BASE}${d.poster}" width="${d.w}" height="${d.h}"><source src="${BASE}${d.src}" type="video/mp4"></video>
         <i class="claro__fog claro__fog--l" aria-hidden="true"></i><i class="claro__fog claro__fog--r" aria-hidden="true"></i>
@@ -107,7 +108,7 @@
       </div></div>
       <div class="vwin__sill" role="group"><button class="vwin__btn" type="button" data-a="play">${ICON.play}</button><input class="vwin__seek" type="range" min="0" max="1000" value="0" step="1"><span class="vwin__time">0:00 / ${d.dur}</span><button class="vwin__btn" type="button" data-a="mute">${ICON.vol}</button><button class="vwin__btn" type="button" data-a="full">${ICON.full}</button></div>
       <figcaption class="claro__cap"><span class="hand"></span><small></small></figcaption><p class="vwin__lang"></p><span class="sr-only" role="status" aria-live="polite"></span>`;
-    ph.replaceWith(fig);
+    $('#vidRow').appendChild(fig);
     const v = $('video', fig); const big = $('.vwin__big', fig); const seek = $('.vwin__seek', fig); const live = $('[role=status]', fig); const end = $('.vwin__end', fig); const err = $('.vwin__err', fig);
     v.removeAttribute('controls'); fig.classList.add('is-ready');
     const say = (k) => { live.textContent = t(k); };
@@ -153,12 +154,23 @@
     new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting && !v.paused && !document.fullscreenElement) v.pause(); }), { threshold: 0.35 }).observe(fig);
     p.lang(); sync();
   }
-  function buildVideos() { $$('[data-vid]').forEach(player); }
+  function buildVideos() {
+    const row = $('#vidRow'); if (!row) return;
+    if (!(D.videos || []).length) { const g = $('#aboutVids'); if (g) { g.closest('.about__grid').classList.add('about__grid--solo'); g.remove(); } return; }
+    D.videos.forEach((d, i) => player(d, i));
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) players.forEach((p) => p.pause()); });
 
   /* ---------- Cierre de la página: la ventana se abre sobre el pueblo ---------- */
   function setupCta() {
-    const c = $('.cta'); if (!c) return; if (reduced) { c.classList.add('is-open'); return; }
+    const c = $('.cta'); if (!c) return;
+    const img = $('#ctaImg'); const p = D.photos[slot('cta')];
+    if (img && !p) { img.remove(); $$('.cta__bg .claro__fog').forEach((f) => f.remove()); }
+    else if (img && slot('cta') !== 'pueblo-loma') {   // otra foto elegida en el panel
+      const b = `${BASE}assets/img/story/${slot('cta')}-`; img.removeAttribute('srcset');
+      if (p.up) img.src = `${BASE}assets/${p.up}`; else { img.srcset = p.s.map((w) => `${b}${w}.webp ${w}w`).join(', '); img.src = `${b}${p.s[Math.min(1, p.s.length - 1)]}.webp`; }
+      img.style.objectPosition = p.pos;
+    } if (reduced) { c.classList.add('is-open'); return; }
     new IntersectionObserver((es, o) => es.forEach((x) => { if (x.isIntersecting) { c.classList.add('is-open'); o.disconnect(); } }), { threshold: 0.25 }).observe(c);
   }
 

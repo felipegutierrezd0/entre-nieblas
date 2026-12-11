@@ -1046,3 +1046,6 @@ main > section[data-view] { animation-duration: .3s; }
 }
 .about__grid > * { min-width: 0; }
 .stop__card .stop__dur, .stop__card .stop__at { justify-self: start; }
+
+.about__grid--solo .about__txt { position: static; } .about__grid--solo { grid-template-columns: 1fr !important; }
+.about__vrow > .vwin--land { width: min(520px, 100%); }

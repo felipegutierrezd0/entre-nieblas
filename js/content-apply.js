@@ -7,6 +7,7 @@
       var v = o[k];
       if (k === 'EN_T') { ['es', 'en'].forEach(function (l) { w.EN_T[l] = Object.assign({}, w.EN_T[l], (v || {})[l]); }); }
       else if (k === 'EN_CONFIG' || k === 'EN_ALT') w[k] = Object.assign({}, w[k], v);
+      else if (k === 'EN_STORY') { var b = w.EN_STORY || {}; w.EN_STORY = { photos: Object.assign({}, b.photos, v.photos), slots: Object.assign({}, b.slots, v.slots), videos: v.videos || b.videos }; }
       else w[k] = v;
     });
     return w;

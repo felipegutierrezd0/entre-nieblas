@@ -248,7 +248,7 @@
     <div class="imm__grid">
       <div class="imm__side reveal">
         <div class="imm__tabs" id="immTabs" role="tablist" aria-orientation="vertical"></div>
-        <div data-claro="camino-montana" data-cls="claro--side" data-sizes="(max-width: 900px) 90vw, 300px"></div>
+        <div data-slot="inmersiones" data-cls="claro--side" data-sizes="(max-width: 900px) 90vw, 300px"></div>
       </div>
       <div class="imm__panel reveal" id="immPanel" role="tabpanel" aria-live="polite"></div>
     </div>
@@ -332,7 +332,7 @@
         <p class="eyebrow eyebrow--gold" data-i18n="com.eyebrow">Turismo comunitario</p>
         <h2 data-i18n="com.title">Cuando tú viajas, el territorio crece</h2>
         <p class="head__sub" data-i18n="com.lead">Trabajamos con emprendimientos locales.</p>
-        <div data-claro="artesano" data-cls="claro--dark claro--side" data-sizes="(max-width: 900px) 70vw, 300px"></div>
+        <div data-slot="comunidad" data-cls="claro--dark claro--side" data-sizes="(max-width: 900px) 70vw, 300px"></div>
       </div>
       <ul class="checks reveal" id="commitList"></ul>
     </div>
@@ -359,21 +359,18 @@
           <article class="reveal"><h3 data-i18n="about.purpose">Propósito</h3><p data-i18n="about.purpose.txt"></p></article>
         </div>
       </div>
-      <div class="about__vids">
+      <div class="about__vids" id="aboutVids">
         <p class="about__note hand"><span data-i18n="story.vids.title">Escúchanos, con sonido</span></p>
-        <div class="about__vrow">
-          <div data-vid="presentacion"></div>
-          <div data-vid="la-merced"></div>
-        </div>
+        <div class="about__vrow" id="vidRow"></div>
       </div>
     </div>
-    <div data-claro="reconocimiento" data-cls="claro--wide" data-sizes="(max-width: 700px) 90vw, 880px"></div>
+    <div data-slot="nosotros" data-cls="claro--wide" data-sizes="(max-width: 700px) 90vw, 880px"></div>
   </div>
 </section>
 
 <!-- CIERRE -->
 <section class="cta" data-view="all">
-  <div class="cta__bg" aria-hidden="true"><img src="assets/img/story/pueblo-loma-1024.webp" srcset="assets/img/story/pueblo-loma-640.webp 640w, assets/img/story/pueblo-loma-1024.webp 1024w, assets/img/story/pueblo-loma-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="1066" loading="lazy" decoding="async"><i class="claro__fog claro__fog--l"></i><i class="claro__fog claro__fog--r"></i></div>
+  <div class="cta__bg" aria-hidden="true"><img id="ctaImg" src="assets/img/story/pueblo-loma-1024.webp" srcset="assets/img/story/pueblo-loma-640.webp 640w, assets/img/story/pueblo-loma-1024.webp 1024w, assets/img/story/pueblo-loma-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="1066" loading="lazy" decoding="async"><i class="claro__fog claro__fog--l"></i><i class="claro__fog claro__fog--r"></i></div>
   <div class="wrap cta__inner reveal">
     <p class="eyebrow eyebrow--gold" data-i18n="cta.eyebrow">Reserva tu experiencia</p>
     <h2 data-i18n="cta.title">¿Abrimos la ventana?</h2>

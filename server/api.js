@@ -6,7 +6,7 @@ const store = require('./store');
 const auth = require('./auth');
 
 const ROOT = path.join(__dirname, '..');
-const CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ'];
+const CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ', 'EN_STORY'];
 const ARRAY_KEYS = new Set(['EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS']);
 const DOC_TYPES = Object.keys(store.PREFIX);
 
@@ -41,10 +41,36 @@ const str = (v, n) => String(v == null ? '' : v).slice(0, n || 500);
 const run = (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { timeout: 30000 }, (e, out, err) => (e ? no(new Error(err || e.message)) : ok(out))));
 
 /* ---- contenido del sitio ---- */
+/* Fotos y videos del recorrido: todo lo que llega termina en el HTML del sitio, así que se valida cada campo */
+const RE = { key: /^[a-z0-9-]{1,60}$/, up: /^uploads\/[\w.-]+\.(webp|jpg|png)$/, c: /^#[0-9a-f]{6}$/i, pos: /^\d{1,3}% \d{1,3}%$/, lq: /^data:image\/webp;base64,[A-Za-z0-9+/=]{1,6000}$/, dur: /^\d{1,3}:\d{2}$/,
+  vsrc: /^assets\/(video|uploads)\/[\w.-]+\.mp4$/, vposter: /^assets\/(video|uploads)\/[\w.-]+\.(webp|jpg|png)$/, sizes: [480, 640, 800, 1024, 1200, 1600] };
+const txt = (o) => !o || (typeof o.es === 'string' && typeof o.en === 'string' && o.es.length < 400 && o.en.length < 400);
+function validStory(v) {
+  if (!v || typeof v !== 'object') return 'EN_STORY: formato inválido';
+  for (const [k, p] of Object.entries(v.photos || {})) {
+    if (!RE.key.test(k) || !p || typeof p !== 'object') return 'Foto «' + k + '»: nombre inválido';
+    if (p.up !== undefined && !RE.up.test(p.up)) return 'Foto «' + k + '»: ruta inválida';
+    if (!RE.c.test(p.c || '') || !RE.pos.test(p.pos || '') || (p.lq && !RE.lq.test(p.lq))) return 'Foto «' + k + '»: color, posición o miniatura inválidos';
+    if (!(+p.w > 0 && +p.h > 0 && +p.zoom >= 1 && +p.zoom <= 3) || !/^\d{1,2} ?\/ ?\d{1,2}$/.test(String(p.ar))) return 'Foto «' + k + '»: medidas inválidas';
+    if (!p.up && !(Array.isArray(p.s) && p.s.every((x) => RE.sizes.includes(x)))) return 'Foto «' + k + '»: tamaños inválidos';
+    if (p.origin !== undefined && !RE.pos.test(p.origin)) return 'Foto «' + k + '»: origen inválido';
+    if (![p.alt, p.cap, p.tag].every(txt)) return 'Foto «' + k + '»: textos inválidos';
+  }
+  for (const [k, n] of Object.entries(v.slots || {})) if (!/^[A-Za-z0-9]{1,30}$/.test(k) || typeof n !== 'string' || (n && !RE.key.test(n))) return 'Lugar «' + k + '» inválido';
+  if (v.videos !== undefined) {
+    if (!Array.isArray(v.videos) || v.videos.length > 8) return 'Videos: máximo 8';
+    for (const d of v.videos) {
+      if (!d || !RE.key.test(d.id || '') || !RE.vsrc.test(d.src || '') || !RE.vposter.test(d.poster || '') || !RE.dur.test(d.dur || '') || !RE.c.test(d.c || '') || !(+d.w > 0 && +d.h > 0)) return 'Video inválido: revisa el archivo, el póster y la duración';
+      if (!txt(d.title) || !txt(d.tag)) return 'Video: textos inválidos';
+    }
+  }
+  return '';
+}
 function validContent(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return 'Formato inválido';
   for (const k of Object.keys(o)) {
     if (!CONTENT_KEYS.includes(k)) return 'Clave no permitida: ' + k;
+    if (k === 'EN_STORY') { const e = validStory(o[k]); if (e) return e; }
     if (ARRAY_KEYS.has(k) && !Array.isArray(o[k])) return k + ' debe ser una lista';
     if (ARRAY_KEYS.has(k) && o[k].some((x) => !x || typeof x.id !== 'string' || !x.id)) return k + ': cada elemento necesita un id';
   }
@@ -75,6 +101,23 @@ function kind(b) {
   if (b.slice(0, 4).toString('hex') === '89504e47') return 'png';
   if (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') return 'webp';
   return '';
+}
+/* Video: se guarda tal cual (sin transcodificar), por flujo para no cargarlo entero en memoria */
+const VIDEO_MAX = 80e6;
+function uploadVideo(req, res, q) {
+  const len = +req.headers['content-length'] || 0; if (len > VIDEO_MAX) { req.resume(); return fail(res, 413, 'El video pesa más de 80 MB: comprímelo antes de subirlo.'); }
+  const slug = str(q.get('name') || 'video', 60).replace(/\.\w+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'video';
+  const name = slug + '-' + store.uid() + '.mp4'; const dst = path.join(store.DATA, 'uploads', name); const tmp = dst + '.part'; let n = 0; let bad = false;
+  const out = fs.createWriteStream(tmp);
+  req.on('data', (c) => { n += c.length; if (n > VIDEO_MAX) { bad = true; req.destroy(); out.destroy(); } });
+  req.pipe(out);
+  out.on('finish', () => {
+    if (bad) { try { fs.unlinkSync(tmp); } catch (e) { /* ya no existe */ } return fail(res, 413, 'El video pesa más de 80 MB: comprímelo antes de subirlo.'); }
+    const h = Buffer.alloc(12); const fd = fs.openSync(tmp, 'r'); fs.readSync(fd, h, 0, 12, 0); fs.closeSync(fd);
+    if (h.slice(4, 8).toString() !== 'ftyp') { fs.unlinkSync(tmp); return fail(res, 415, 'Solo se admiten videos MP4 (H.264).'); }
+    fs.renameSync(tmp, dst); send(res, 200, { path: 'assets/uploads/' + name });
+  });
+  out.on('error', () => { try { fs.unlinkSync(tmp); } catch (e) { /* nada */ } if (!res.headersSent) fail(res, 500, 'No se pudo guardar el video'); });
 }
 async function upload(req, res, q) {
   const b = await body(req, 12e6); const k = kind(b); if (!k) return fail(res, 415, 'Solo se admiten fotos JPG, PNG o WebP.');
@@ -150,6 +193,7 @@ async function handle(req, res, url) {
       if (m === 'PUT') { const o = await jsonBody(req, 2e6); store.write('company', o); return send(res, 200, o); }
     }
     if (seg[0] === 'images' && m === 'GET') return send(res, 200, imageList());
+    if (seg[0] === 'upload-video' && m === 'POST') return uploadVideo(req, res, url.searchParams);
     if (seg[0] === 'upload') {
       if (m === 'POST') return await upload(req, res, url.searchParams);
       if (m === 'DELETE') { const f = path.basename(str(url.searchParams.get('path'), 200)); try { fs.unlinkSync(path.join(store.DATA, 'uploads', f)); } catch (e) { /* ya no existe */ } return send(res, 200, { ok: true }); }

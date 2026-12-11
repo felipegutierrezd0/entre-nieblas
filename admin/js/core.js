@@ -161,12 +161,13 @@
   };
 
   /* ---------- contenido del sitio: base (js/i18n.js) + cambios guardados ---------- */
-  A.CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ'];
+  A.CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ', 'EN_STORY'];
   A.snapshotBase = () => { A.CONTENT_KEYS.forEach((k) => { A.base[k] = A.clone(window[k]); }); };
   A.effective = function (key) {
     const b = A.base[key]; const o = A.content[key];
     if (o === undefined) return A.clone(b);
     if (key === 'EN_T') return { es: Object.assign({}, b.es, o.es), en: Object.assign({}, b.en, o.en) };
+    if (key === 'EN_STORY') return { photos: Object.assign({}, A.clone(b.photos), A.clone(o.photos || {})), slots: Object.assign({}, b.slots, o.slots), videos: A.clone(o.videos || b.videos) };
     if (key === 'EN_CONFIG' || key === 'EN_ALT') return Object.assign({}, A.clone(b), A.clone(o));
     return A.clone(o);
   };
