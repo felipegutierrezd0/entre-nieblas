@@ -34,6 +34,20 @@ el sitio público funciona igual, pero el panel no.
 - `tools/prerender.mjs` incluye los cambios del panel (`data/content.json`) al generar `dist/`; vuelve a correrlo si necesitas
   refrescar el HTML para buscadores. `/admin/` y `/api/` quedan fuera de `robots.txt`.
 
+## Fotos y videos reales («Claros»)
+
+Las fotos del recorrido van repartidas por las vistas (no hay galería): manifiesto del inicio, carril de Experiencias, paradas de la
+Ruta del Casao, Inmersiones, Comunidad, Nosotros y el cierre; los dos videos están en Nosotros. Cada foto es una ventana con marco y
+dos postigos de niebla que se abren al llegar a ella (`js/story.js`, bloque «Claros» al final de `css/styles.css`).
+
+- **Datos** (tamaños, recorte, tono, pies y alt ES/EN): `window.EN_STORY` en `js/i18n.js`.
+- **Nuevas fotos:** `python3 tools/optimize-story.py <carpeta>` genera `assets/img/story/<nombre>-<ancho>.webp` e imprime el JSON
+  (ancho, alto, color) para `EN_STORY`. Los originales están en `../web-originals/story/`.
+- **Videos:** `assets/video/*.mp4` (H.264 + AAC, faststart) con su póster `.webp`; no se descargan hasta pulsar «Ver y escuchar».
+  Traen los subtítulos en español dentro de la imagen: para un público en inglés se muestra el aviso «Spanish audio and captions».
+  Ideal a futuro: reexportarlos sin subtítulos y agregar pistas `.vtt` ES/EN.
+- Con `prefers-reduced-motion` no hay postigos ni movimiento; las fotos aparecen con un fundido corto.
+
 ## Publicar (con páginas reales para buscadores)
 
 El sitio es una SPA por "vistas" (`#experiencias`, `#casao` …). Para que Google y las redes vean una página por vista
@@ -49,9 +63,7 @@ Vista previa: `PORT=4181 ROOT=dist node serve.js`. Repite el comando cada vez qu
 ## Pendientes antes de publicar (dependen del cliente)
 
 1. **Dominio** — necesario para `SITE_URL` (og:image, canonical, sitemap, JSON-LD).
-2. **WhatsApp** — `EN_CONFIG.whatsapp` en `js/i18n.js` (solo dígitos con indicativo, ej. `573001234567`). El documento de la Ruta del
-   Casao trae dos teléfonos distintos para Entre Nieblas (323 231 8334 y 323 231 3384): confirmar cuál es. Mientras esté vacío,
-   el asistente "Arma tu viaje" muestra el mensaje y un botón para copiarlo.
+2. **WhatsApp** — configurado: 323 231 8334 (`EN_CONFIG.whatsapp` en `js/i18n.js`; también se cambia desde `/admin` → Contacto). Los botones del sitio abren WhatsApp con un mensaje prellenado.
 3. **Fotos reales** — todas las imágenes son provisionales (recortes de fotogramas de video generado con IA; muestran montañas
    alpinas, no Caldas). Con las fotos reales (nombres `c1..c9`, `wide-a/b/c`, `forest`, `intro-poster`):
    `python3 tools/optimize-images.py <carpeta>` regenera `assets/img/*` (WebP/AVIF, varios tamaños) y luego actualiza las descripciones
@@ -72,6 +84,7 @@ Vista previa: `PORT=4181 ROOT=dist node serve.js`. Repite el comando cada vez qu
 index.html            estructura (plantilla de todas las páginas)
 css/styles.css        paleta del manual y estilos
 js/i18n.js            textos ES/EN y contenido (experiencias, inmersiones, propuestas, alt de imágenes, EN_CONFIG)
+js/story.js           fotos y videos «Claros» (postigos de niebla, mirilla del manifiesto, reproductor)
 js/main.js            entrada, niebla, paralaje, vistas, catálogo, "Mi viaje", asistente, detalle, menú
 assets/img/           imágenes optimizadas (WebP/AVIF)    assets/fonts/  tipografías    assets/*.mp4  video de entrada
 tools/prerender.mjs   genera dist/ con páginas por vista, sitemap y robots

@@ -3,6 +3,7 @@
   'use strict';
 
   const CFG = window.EN_CONFIG, T = window.EN_T, EXPS = window.EN_EXPERIENCES, IMMS = window.EN_IMMERSIONS, PROPS = window.EN_PROPS;
+  const S = window.ENStory;   // fotos y videos «Claros» (js/story.js)
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const root = document.documentElement;
@@ -169,7 +170,7 @@
     if (flip) $$('.xcard', rail).forEach((c) => { first[c.dataset.open] = c.getBoundingClientRect().left; });
     const have = opts.animate ? new Map($$('.xcard', rail).map((c) => [c.dataset.open, c])) : new Map();
     const els = list.map((e, i) => have.get(e.id) || makeCard(e, i));
-    rail.replaceChildren(...els);
+    if (S && !query && cat === 'all') { const fg = S.railFigs(); const o = els.slice(); if (o.length > 7) o.splice(7, 0, fg[1]); if (o.length > 3) o.splice(3, 0, fg[0]); rail.replaceChildren(...o); S.mount(rail); } else rail.replaceChildren(...els);   // dos fotos entre las tarjetas, solo sin filtros
     if (flip) els.forEach((c) => {
       const f = first[c.dataset.open]; if (f === undefined) return;
       const dx = f - c.getBoundingClientRect().left;
@@ -180,6 +181,7 @@
   function updateRail() {
     const r = $('#rail'); const max = r.scrollWidth - r.clientWidth;
     $('#railBar').style.width = Math.min(100, ((r.scrollLeft + r.clientWidth) / Math.max(1, r.scrollWidth)) * 100) + '%';
+    if (S) S.railParallax(r);
     $('#railPrev').disabled = r.scrollLeft < 8; $('#railNext').disabled = max - r.scrollLeft < 8;
   }
   function setupRail() {
@@ -235,10 +237,11 @@
         <button class="btn btn--ghost" type="button" data-trip="casao" aria-pressed="${trip.has('casao')}"><span data-trip-label="casao"></span></button></div>`;
     $('#casaoStops').innerHTML = `<i class="stops__fill" aria-hidden="true"></i><i class="stops__marker" aria-hidden="true"></i>` + c.stops.map((st, i) => { const before = c.stops.slice(0, i).reduce((a, x) => a + x.mid, 0); return `<li class="stop" data-mid="${st.mid}">
         <span class="stop__dot" aria-hidden="true">${i + 1}</span>
-        <div class="stop__card"><span class="stop__dur">${st.dur}</span><span class="stop__at">${i ? t('casao.at').replace('{t}', fmtMin(before)) : t('casao.start')}</span><h4>${st.t}</h4><p class="stop__who">${st.who}</p><p>${st.d}</p></div></li>`; }).join('') +
+        <div class="stop__card">${S ? S.stopMedia(st.t) : ''}<span class="stop__dur">${st.dur}</span><span class="stop__at">${i ? t('casao.at').replace('{t}', fmtMin(before)) : t('casao.start')}</span><h4>${st.t}</h4><p class="stop__who">${st.who}</p><p>${st.d}</p></div></li>`; }).join('') +
       `<li class="stop stop--end"><span class="stop__dot" aria-hidden="true">✓</span><div class="stop__card stop__card--end"><p>${c.transit}</p><h4>${c.total}</h4></div></li>`;
     $('#casaoProviders').innerHTML = c.providers.map((p) => `<li><b>${p.n}</b><span>${p.s}</span>${p.c ? `<a href="tel:+57${p.c.replace(/\s/g, '')}">${t('casao.tel')} ${p.c}</a>` : ''}</li>`).join('');
     $('#casaoOperator').textContent = c.operator; $('#casaoNote').textContent = c.note;
+    if (S) S.mount($('#casaoStops'));
     syncTripLabels(); updateJourney();
   }
   function updateJourney() {
@@ -527,7 +530,10 @@
 
   /* ---------------- Render general ---------------- */
   function splitManifest() {
-    const p = $('#manifestText'); p.innerHTML = t('manifest.text').split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+    // tres tercios: en escritorio la mirilla cambia de foto con cada uno; en móvil cada tercio lleva su foto
+    const ws = t('manifest.text').split(' '); const a = Math.round(ws.length / 3), b = Math.round(ws.length * 2 / 3);
+    $('#manifestText').innerHTML = [ws.slice(0, a), ws.slice(a, b), ws.slice(b)].map((g, i) => `<span class="m3">${g.map((w) => `<span class="w">${w}</span>`).join(' ')}</span>${S ? S.manifestFig(i) : ''}`).join(' ');
+    if (S) S.mount($('#manifestText'));
     lightManifest();
   }
   function renderGreeting() {
@@ -559,7 +565,7 @@
     manifestEl = manifestEl || $('#manifiesto'); const ws = $$('.w', manifestEl); if (!ws.length || !manifestEl.offsetParent) return;
     const r = manifestEl.getBoundingClientRect(); const vh = window.innerHeight;
     const p = Math.max(0, Math.min(1, (vh * 0.98 - r.top - 40) / (r.height * 0.7)));
-    const n = Math.round(p * ws.length);
+    const n = Math.round(p * ws.length); if (S) S.manifestProgress(p);
     ws.forEach((w, i) => w.classList.toggle('is-lit', i < n || reduced));
   }
 
@@ -771,7 +777,7 @@
   const hasVT = typeof document.startViewTransition === 'function';
   if (hasVT) root.classList.add('has-vt');
   function showView(v, opts) {
-    view = v; root.dataset.view = v; syncTitle();
+    view = v; root.dataset.view = v; syncTitle(); if (S) S.pauseAll();
     const dlg = $('#detail'); if (dlg && dlg.open) dlg.close();
     closeMore();
     window.scrollTo({ top: 0, behavior: 'instant' });
