@@ -25,10 +25,9 @@
     const base = `${BASE}assets/img/story/${name}-`;   // las fotos subidas desde el panel (p.up) tienen una sola medida
     const set = p.up ? '' : p.s.map((w) => `${base}${w}.webp ${w}w`).join(', '); const src = p.up ? `${BASE}assets/${p.up}` : `${base}${p.s[Math.min(1, p.s.length - 1)]}.webp`;
     const style = `--ar:${p.ar};--pos:${p.pos};--zoom:${p.zoom};${p.origin ? `--origin:${p.origin};` : ''}--tone:${p.c};${p.lq ? `--lq:url(${p.lq})` : ''}`;
-    const cap = p.cap[l] ? `<figcaption class="claro__cap">${p.tag[l] ? `<span class="hand">${esc(p.tag[l])}</span>` : ''}<small>${esc(p.cap[l])}</small></figcaption>` : '';
     return `<figure class="claro${p.arch ? ' claro--arch' : ''}${o.cls ? ' ' + o.cls : ''}" data-m="${name}" style="${style}"><div class="claro__frame"><div class="claro__pane">`
       + `<img src="${src}"${set ? ` srcset="${set}" sizes="${o.sizes || '(max-width: 700px) 70vw, 340px'}"` : ''} alt="${esc(p.alt[l])}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">`
-      + `<i class="claro__fog claro__fog--l" aria-hidden="true"></i><i class="claro__fog claro__fog--r" aria-hidden="true"></i></div></div>${o.nocap ? '' : cap}</figure>`;
+      + `<i class="claro__fog claro__fog--l" aria-hidden="true"></i><i class="claro__fog claro__fog--r" aria-hidden="true"></i></div></div></figure>`;
   }
   const node = (name, o) => { const tp = document.createElement('template'); tp.innerHTML = html(name, o); return tp.content.firstElementChild || document.createComment(''); };
 
@@ -53,7 +52,6 @@
     const l = L();
     $$('.claro[data-m]').forEach((f) => {
       const p = D.photos[f.dataset.m]; if (!p) return; $('img', f).alt = p.alt[l];
-      const c = $('.claro__cap', f); if (c) { const h = $('.hand', c); if (h) h.textContent = p.tag[l]; $('small', c).textContent = p.cap[l]; }
     });
     players.forEach((p) => p.lang());
   }
@@ -107,7 +105,7 @@
         <p class="vwin__err" hidden></p>
       </div></div>
       <div class="vwin__sill" role="group"><button class="vwin__btn" type="button" data-a="play">${ICON.play}</button><input class="vwin__seek" type="range" min="0" max="1000" value="0" step="1"><span class="vwin__time">0:00 / ${d.dur}</span><button class="vwin__btn" type="button" data-a="mute">${ICON.vol}</button><button class="vwin__btn" type="button" data-a="full">${ICON.full}</button></div>
-      <figcaption class="claro__cap"><span class="hand"></span><small></small></figcaption><p class="vwin__lang"></p><span class="sr-only" role="status" aria-live="polite"></span>`;
+      <p class="vwin__lang"></p><span class="sr-only" role="status" aria-live="polite"></span>`;
     $('#vidRow').appendChild(fig);
     const v = $('video', fig); const big = $('.vwin__big', fig); const seek = $('.vwin__seek', fig); const live = $('[role=status]', fig); const end = $('.vwin__end', fig); const err = $('.vwin__err', fig);
     v.removeAttribute('controls'); fig.classList.add('is-ready');
@@ -116,7 +114,7 @@
     const p = {
       el: fig, v, pause() { if (!v.paused) v.pause(); },
       lang() {
-        $('figcaption .hand', fig).textContent = d.tag[L()]; $('.vwin__lbl', fig).textContent = `${t('story.watch')} · ${d.dur}`; $('small', fig).textContent = `${title()} · ${d.dur}`; fig.setAttribute('aria-label', title());
+        $('.vwin__lbl', fig).textContent = `${t('story.watch')} · ${d.dur}`; fig.setAttribute('aria-label', title());
         big.setAttribute('aria-label', `${t('story.play')}: ${title()}, ${d.dur}`); $('[data-a=play]', fig).setAttribute('aria-label', v.paused ? t('story.play') : t('story.pause'));
         $('[data-a=mute]', fig).setAttribute('aria-label', v.muted ? t('story.unmute') : t('story.mute')); $('[data-a=full]', fig).setAttribute('aria-label', t('story.full'));
         seek.setAttribute('aria-label', t('story.seek')); $('[data-a=again]', fig).textContent = t('story.again'); $('[data-a=next]', fig).textContent = t('story.next');
