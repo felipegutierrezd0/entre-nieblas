@@ -49,12 +49,21 @@ html:has(dialog[open]), html.menu-open { overflow: hidden; }
 
 /* ---------- Entrada: la ventana se abre ---------- */
 .intro { display: none; }
-.has-intro .intro { display: block; position: fixed; inset: 0; z-index: 3000; background: #fff; transition: opacity .7s var(--ease), visibility .7s; }
-.intro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: none; }
-.intro video.is-ready { opacity: 1; }
-.intro.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+/* La ventana la dibuja el CSS: --o = cuánto se abren las hojas (0 a 1), --z = el acercamiento hasta atravesarla (lo mueve main.js). */
+.has-intro .intro { display: block; position: fixed; inset: 0; z-index: 3000; overflow: hidden; --o: 0; --z: 1; --h: min(60svh, 92vw); }
+.intro.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s var(--ease), visibility .4s; }
 .intro.is-done { display: none; }
-@media (orientation: portrait) { .intro video { object-fit: contain; } .has-intro .intro { transition-duration: 1s; } }
+.win { position: absolute; left: 50%; top: 50%; translate: -50% -50%; box-sizing: border-box; width: 86em; height: 100em; font-size: calc(var(--h) * var(--z) / 100); border: 5em solid #2c3a27; border-bottom-width: 8em; border-radius: .5em; perspective: 150em;
+  box-shadow: 0 0 0 100vmax #f7f3e8, inset 0 0 0 .55em #1b2518, inset 0 0 7em rgba(10, 18, 8, .38), 0 1.5em 6em rgba(20, 30, 18, .28); background: transparent; }
+.win::after { content: ""; position: absolute; left: -6em; right: -6em; bottom: -10.6em; height: 2.6em; border-radius: .5em; background: linear-gradient(#587050, #34452f); box-shadow: 0 1em 3em rgba(20, 30, 18, .3); }
+.sash { position: absolute; top: 0; bottom: 0; width: 50%; box-sizing: border-box; display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); gap: 1.2em; padding: 1.5em; background: #3b4d34; box-shadow: 0 0 2em rgba(10, 18, 8, .35); transform: rotateY(calc(var(--o) * var(--dir) * 1deg)); }
+.sash--l { left: 0; transform-origin: 0 50%; --dir: -104; }
+.sash--r { right: 0; transform-origin: 100% 50%; --dir: 104; }
+.sash i { background: linear-gradient(135deg, rgba(255, 255, 255, .66), rgba(232, 242, 234, .34) 55%, rgba(255, 255, 255, .56)); box-shadow: inset 0 0 0 .3em rgba(20, 30, 18, .35); }
+.intro__mist i { position: absolute; left: 0; width: 90vw; height: 30vh; margin-left: -50vw; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); filter: blur(10px); opacity: 0; animation: introMist 2.6s linear both; }
+.intro__mist i:nth-child(1) { top: 16%; animation-delay: .1s; } .intro__mist i:nth-child(2) { top: 40%; animation-delay: .35s; width: 110vw; } .intro__mist i:nth-child(3) { top: 62%; animation-delay: .2s; } .intro__mist i:nth-child(4) { top: 78%; animation-delay: .5s; width: 120vw; }
+@keyframes introMist { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: .9; } 80% { opacity: .9; } 100% { transform: translateX(170vw); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .intro__mist { display: none; } }
 .has-intro:not(.intro-over) { overflow: hidden; }
 
 /* ---------- Cabecera ---------- */
@@ -117,7 +126,7 @@ html:has(dialog[open]), html.menu-open { overflow: hidden; }
 .hero__bg { position: absolute; inset: 0; z-index: -4; background: var(--deep) center 50% / cover no-repeat; transform: scale(1.06); transition: transform 6s var(--ease-out); will-change: transform; }
 .has-intro:not(.hero-in) .hero__bg { transform: scale(1); transition: none; }
 .hero__fog { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -3; pointer-events: none; opacity: 0; transition: opacity 3s ease 1.2s; }
-.hero-in .hero__fog { opacity: .8; }
+.hero-in .hero__fog { opacity: 1; }
 .hero__shade { position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg, rgba(20, 30, 20, .72) 0%, rgba(20, 30, 20, .35) 55%, rgba(20, 30, 20, .1) 100%), linear-gradient(180deg, rgba(20, 30, 20, .45) 0%, rgba(20, 30, 20, 0) 30%, rgba(20, 30, 20, .75) 100%); }
 .hero h1 { font-size: clamp(2.8rem, 6.2vw, 5.4rem); font-weight: 600; line-height: 1.04; letter-spacing: -.012em; word-spacing: .1em; color: #fff; text-shadow: 0 6px 40px rgba(0, 0, 0, .35); margin-bottom: .45em; max-width: 11em; }
 .hero h1 em { color: var(--gold); font-weight: 500; }
@@ -505,9 +514,6 @@ html:not([data-view="home"]) .manifest { display: none; }
 
 /* ================= Fase 1: carga, navegación y ritmo ================= */
 /* Entrada: se ve el poster al instante (nunca blanco vacío) y se puede saltar */
-.has-intro .intro { background: #fff url("../assets/img/intro-poster.webp") center / cover no-repeat; transition: opacity .45s var(--ease), visibility .45s; }
-@media (max-width: 900px) { .has-intro .intro { background-image: url("../assets/img/intro-poster-m.webp"); } }
-@media (orientation: portrait) { .has-intro .intro { background-size: contain; transition-duration: .45s; } }
 .intro__skip { position: absolute; right: 20px; bottom: 22px; z-index: 2; padding: 10px 20px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(38, 48, 31, .3); background: rgba(255, 253, 248, .75); backdrop-filter: blur(6px); color: var(--deep); font-weight: 600; font-size: .88rem; letter-spacing: .02em; transition: background .3s, color .3s; }
 .intro__skip:hover { background: var(--deep); color: #fff; }
 .intro__skip:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

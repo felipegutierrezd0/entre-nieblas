@@ -69,7 +69,7 @@ Vista previa: `PORT=4181 ROOT=dist node serve.js`. Repite el comando cada vez qu
 2. **WhatsApp** — configurado: 323 231 8334 (`EN_CONFIG.whatsapp` en `js/i18n.js`; también se cambia desde `/admin` → Contacto). Los botones del sitio abren WhatsApp con un mensaje prellenado.
 3. **Fotos propias en buena resolución** — las imágenes de muestra hechas con IA ya se cambiaron por fotos de la operadora;
    varias salen de fotogramas de sus videos (720 px de ancho) y se ven algo suaves en grande. Las fotos repartidas se cambian
-   desde `/admin`; la portada y los fondos (nombres `forest`, `hero-m`, `wide-a`, `wide-b`, `intro-poster`) con
+   desde `/admin`; la portada y los fondos (nombres `forest`, `hero-m`, `wide-a`, `wide-b`) con
    `python3 tools/optimize-images.py <carpeta>`. Los originales están en `../web-originals/` (las de muestra, en `muestra-ia/`).
 4. **Precios y planes** — ni la Ruta del Casao ni los otros planes publican tarifa. Confirmar además que «La Merced en
    fiestas» y «Recorrido por las veredas» se ofrecen como planes (salen de lo que la operadora publica; se editan en

@@ -20,8 +20,6 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="image" type="image/webp" href="assets/img/intro-poster.webp" media="(min-width: 901px)" fetchpriority="high">
-<link rel="preload" as="image" type="image/webp" href="assets/img/intro-poster-m.webp" media="(max-width: 900px)" fetchpriority="high">
 <link rel="preload" as="image" type="image/avif" href="assets/img/hero-m.avif" media="(max-width: 700px)" fetchpriority="high">
 <link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/hero-1280.avif 1280w, assets/img/hero-1920.avif 1920w" imagesizes="100vw" media="(min-width: 701px)" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/Sneaky-Times.woff2" crossorigin>
@@ -51,8 +49,11 @@
 
 <!-- ENTRADA: la ventana se abre y la página aparece -->
 <div id="intro" class="intro">
-  <video id="introVideo" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
-  <script>var b = document.documentElement.dataset.base || "", v = document.getElementById("introVideo"), d = innerWidth > 900; v.poster = b + (d ? "assets/img/intro-poster.webp" : "assets/img/intro-poster-m.webp"); v.src = b + (d ? "assets/intro-window.mp4" : "assets/intro-window-m.mp4");</script>
+  <div class="win" aria-hidden="true">
+    <div class="sash sash--l"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="sash sash--r"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="intro__mist" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <button id="introSkip" class="intro__skip" type="button" data-i18n="intro.skip">Saltar</button>
 </div>
 

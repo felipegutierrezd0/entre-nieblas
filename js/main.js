@@ -334,7 +334,7 @@
     }
     function size() {
       const s = 0.6; w = c.width = Math.max(2, Math.ceil(c.clientWidth * s)); h = c.height = Math.max(2, Math.ceil(c.clientHeight * s));
-      layers = [makeLayer(97, 14, .30, .52, 2.2, .50, .010), makeLayer(311, 22, .10, .22, 3.4, .34, -.017)];
+      layers = [makeLayer(97, 22, .30, .56, 2.2, .70, .010), makeLayer(311, 34, .10, .26, 3.4, .52, -.017), makeLayer(523, 18, .38, .64, 2.8, .52, .006), makeLayer(719, 26, .08, .18, 4.2, .42, .022)];
       mask = document.createElement('canvas'); mask.width = w; mask.height = h; mctx = mask.getContext('2d');
     }
     function erase(x, y, k) {
@@ -381,37 +381,46 @@
   }
 
   /* ---------------- Entrada (ventana): corta, con poster y saltable ---------------- */
-  const intro = $('#intro'), vid = $('#introVideo');
-  let introDone = !root.classList.contains('has-intro'), leaving = false, safety, readyTimer, fogStarted = false;
+  const intro = $('#intro');
+  let introDone = !root.classList.contains('has-intro'), leaving = false, introRaf = 0, fogStarted = false;
   const pageEls = () => $$('.site-header, main, .footer');
   const readyQ = []; function whenReady(cb) { if (introDone) cb(); else readyQ.push(cb); }
   function startFog() { if (fogStarted) return; fogStarted = true; (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(() => setupFog()); }
   function leaveIntro() {
-    if (leaving || introDone) return; leaving = true; clearTimeout(safety); clearTimeout(readyTimer);
+    if (leaving || introDone) return; leaving = true; cancelAnimationFrame(introRaf);
     intro.classList.add('is-leaving'); root.classList.add('intro-over', 'hero-in');
     pageEls().forEach((n) => n.removeAttribute('inert'));
-    setTimeout(() => { intro.classList.add('is-done'); introDone = true; leaving = false; vid.pause(); readyQ.splice(0).forEach((f) => f()); }, 520);
+    setTimeout(() => { intro.classList.add('is-done'); introDone = true; leaving = false; readyQ.splice(0).forEach((f) => f()); }, 420);
     setTimeout(startFog, 300);
   }
+  /* La ventana: las hojas se abren, la cámara se acerca y la atraviesa; detrás ya está la portada de verdad. */
   function startIntro() {
-    introDone = false; leaving = false; intro.classList.remove('is-leaving', 'is-done'); vid.classList.remove('is-ready');
+    introDone = false; leaving = false; intro.classList.remove('is-leaving', 'is-done');
     root.classList.remove('intro-over', 'hero-in'); root.classList.add('has-intro');
     pageEls().forEach((n) => n.setAttribute('inert', '')); window.scrollTo(0, 0);
-    vid.currentTime = 0;
-    const go = () => { vid.classList.add('is-ready'); vid.playbackRate = .6; const p = vid.play(); if (p && p.catch) p.catch(() => setTimeout(leaveIntro, 300)); };
-    if (vid.readyState >= 3) go(); else vid.addEventListener('canplay', go, { once: true });
-    clearTimeout(readyTimer); readyTimer = setTimeout(() => { if (!vid.classList.contains('is-ready')) leaveIntro(); }, 800);   // si el video no está listo, no se espera
-    clearTimeout(safety); safety = setTimeout(leaveIntro, 3500);
+    const set = (o, z) => { intro.style.setProperty('--o', o.toFixed(4)); intro.style.setProperty('--z', z.toFixed(4)); };
+    set(0, 1);
+    $$('.intro__mist i', intro).forEach((i) => { i.style.animation = 'none'; void i.offsetWidth; i.style.animation = ''; });
+    const clamp = (x) => Math.max(0, Math.min(1, x));
+    const inOut = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const T = 2300; let t0 = 0, heroed = false;
+    const step = (now) => {
+      if (!t0) t0 = now; const t = clamp((now - t0) / T);
+      set(inOut(clamp((t - .12) / .42)), 1 + 3.8 * Math.pow(clamp((t - .56) / .44), 2.4));
+      if (!heroed && t > .7) { heroed = true; root.classList.add('hero-in'); }
+      if (t < 1) introRaf = requestAnimationFrame(step); else leaveIntro();
+    };
+    // se espera un instante a que la foto de portada esté lista, para que la animación no se entrecorte
+    const img = $('.hero__bg img'); const ready = img && img.decode ? Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve();
+    ready.then(() => { if (!leaving && !introDone) introRaf = requestAnimationFrame(step); });
     $('#introSkip').focus({ preventScroll: true });
   }
   function setupIntro() {
     const portrait = () => window.matchMedia && matchMedia('(orientation: portrait)').matches;
-    // la ventana se abre por completo y se queda abierta un instante antes de dar paso a la página
-    vid.addEventListener('ended', () => setTimeout(leaveIntro, 350)); vid.addEventListener('error', leaveIntro);
     intro.addEventListener('click', leaveIntro); $('#introSkip').addEventListener('click', leaveIntro);
     document.addEventListener('keydown', (e) => { if (!introDone && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); leaveIntro(); } });
     $('#replayIntro').addEventListener('click', startIntro);
-    if (introDone) { root.classList.add('hero-in'); setTimeout(startFog, 400); } else startIntro();
+    if (introDone) { root.classList.add('hero-in'); setTimeout(startFog, 400); } else if (reduced) { root.classList.add('hero-in'); leaveIntro(); } else startIntro();
   }
 
   /* ---------------- Menú, cabecera ---------------- */

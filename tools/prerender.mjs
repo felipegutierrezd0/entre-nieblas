@@ -78,8 +78,7 @@ function build(page) {
   const depth = page.path.split('/').filter(Boolean).length; P = '../'.repeat(depth);
   let h = template;
   // rutas relativas a la raíz
-  if (depth) h = h.replace(/(\s(?:href|src|poster|srcset|imagesrcset))="(?!https?:|#|mailto:|\/\/)([^"]*)"/g, (m, a, v) => `${a}="${v.replace(/(^|,\s*)(assets\/|css\/|js\/)/g, `$1${P}$2`)}"`)
-    .replace('"assets/intro-window.mp4" : "assets/intro-window-m.mp4"', `"${P}assets/intro-window.mp4" : "${P}assets/intro-window-m.mp4"`);
+  if (depth) h = h.replace(/(\s(?:href|src|poster|srcset|imagesrcset))="(?!https?:|#|mailto:|\/\/)([^"]*)"/g, (m, a, v) => `${a}="${v.replace(/(^|,\s*)(assets\/|css\/|js\/)/g, `$1${P}$2`)}"`);
   const url = SITE + '/' + page.path; const title = page.title; const desc = page.desc;
   h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">`)

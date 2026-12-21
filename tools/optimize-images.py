@@ -3,7 +3,7 @@
 
 Uso:  python3 tools/optimize-images.py <carpeta-con-originales>
 
-Nombres de entrada esperados (JPG/PNG): wide-a, wide-b (panorámicas 1600x840), forest (hero, 1920x1009), hero-m (opcional, 4:5) e intro-poster. Requiere Pillow con soporte WebP/AVIF.
+Nombres de entrada esperados (JPG/PNG): wide-a, wide-b (panorámicas 1600x840), forest (hero, 1920x1009) y hero-m (opcional, 4:5). Requiere Pillow con soporte WebP/AVIF.
 """
 import os, sys
 from PIL import Image
@@ -32,6 +32,4 @@ if f:
     m.save(f'{out}/hero-m.webp', 'WEBP', quality=64, method=6); m.save(f'{out}/hero-m.avif', 'AVIF', quality=40, speed=4)
     h = round(1920 * 630 / 1200); y = (f.height - h) // 2
     f.crop((0, y, 1920, y + h)).resize((1200, 630), Image.LANCZOS).save(os.path.join(out, '..', 'og-image.jpg'), 'JPEG', quality=80, optimize=True, progressive=True)
-p = find('intro-poster')
-if p: p.save(f'{out}/intro-poster.webp', 'WEBP', quality=68, method=6)
 print('Listo:', out)
