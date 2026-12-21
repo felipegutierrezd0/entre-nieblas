@@ -9,7 +9,8 @@ import json, os, sys
 from PIL import Image
 
 NAMES = ['feria', 'finca-rosada', 'fiambre', 'sendero-flores', 'artesano', 'camino-montana', 'reconocimiento', 'parapente', 'canon-cauca', 'iglesia-techos', 'pueblo-loma', 'iglesia-fachada',
-         'traje', 'yipao', 'tigre', 'penacho', 'catrinas', 'comparsa', 'cafe-historia', 'puesto-cafe', 'stand']
+         'traje', 'yipao', 'tigre', 'penacho', 'catrinas', 'comparsa', 'cafe-historia', 'puesto-cafe', 'stand',
+         'pueblo-niebla', 'cuchilla', 'plato-fiambre', 'grupo-arbol']
 src = sys.argv[1] if len(sys.argv) > 1 else '.'
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'img', 'story'); os.makedirs(out, exist_ok=True)
 info = {}

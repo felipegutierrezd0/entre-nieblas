@@ -6,7 +6,7 @@
   const NAV = [
     ['', [['#/', 'Resumen', 'home']]],
     ['Gestión', [['#/solicitudes', 'Solicitudes', 'inbox'], ['#/clientes', 'Clientes', 'users'], ['#/cotizaciones', 'Cotizaciones', 'doc'], ['#/cobros', 'Cuentas de cobro', 'doc'], ['#/pagos', 'Cuentas de pago', 'doc'], ['#/itinerarios', 'Itinerarios', 'map']]],
-    ['Contenido del sitio', [['#/contenido/portada', 'Portada e inicio'], ['#/contenido/experiencias', 'Experiencias'], ['#/contenido/inmersiones', 'Inmersiones'], ['#/contenido/propuestas', 'Propuestas'], ['#/contenido/casao', 'Ruta del Casao'], ['#/contenido/comunidad', 'Comunidad y nosotros'], ['#/contenido/contacto', 'Contacto y preguntas'], ['#/contenido/medios', 'Fotos y videos del recorrido'], ['#/contenido/fotos', 'Biblioteca de fotos'], ['#/contenido/textos', 'Todos los textos']]],
+    ['Contenido del sitio', [['#/contenido/portada', 'Portada e inicio'], ['#/contenido/casao', 'Ruta del Casao'], ['#/contenido/propuestas', 'Propuestas'], ['#/contenido/comunidad', 'Comunidad y nosotros'], ['#/contenido/contacto', 'Contacto y preguntas'], ['#/contenido/medios', 'Fotos y videos del recorrido'], ['#/contenido/fotos', 'Biblioteca de fotos'], ['#/contenido/textos', 'Todos los textos']]],
     ['Configuración', [['#/empresa', 'Datos de la empresa'], ['#/cuenta', 'Cuenta y respaldo']]]
   ];
 

@@ -39,7 +39,7 @@
     A.$('#rf', main).addEventListener('change', (e) => { f = e.target.value; draw(); });
     const open = (id) => {
       const r = reqs.find((x) => x.id === id); if (!r) return;
-      const exps = A.effective('EN_EXPERIENCES'); const trip = (r.trip || []).map((t) => { const e = exps.find((x) => x.id === t); return e ? e.es.t : t; });
+      const plans = A.effective('EN_PROPS'); const trip = (r.trip || []).map((t) => { const e = plans.find((x) => x.id === t); return e ? e.es.t : t === 'custom' ? 'Algo a la medida' : t; });
       A.modal(`<h3 class="modal__h">${E(r.name)}</h3><dl class="dl"><dt>Contacto</dt><dd>${E(r.contact)}</dd><dt>Personas</dt><dd>${r.people || '—'}</dd><dt>Fecha aproximada</dt><dd>${r.date ? A.date(r.date) : 'Por definir'}</dd><dt>Viajan</dt><dd>${E(r.who || '—')}</dd><dt>Idioma</dt><dd>${r.lang === 'en' ? 'English' : 'Español'}</dd>${trip.length ? `<dt>Eligió</dt><dd>${E(trip.join(', '))}</dd>` : ''}</dl><div class="msgbox">${E(r.text)}</div>
         <div class="modal__actions"><button class="btn btn--danger" data-del>Eliminar</button><span class="grow"></span><select data-st>${REQ_STATES.map((s) => `<option value="${s[0]}"${s[0] === r.status ? ' selected' : ''}>${s[1]}</option>`).join('')}</select><button class="btn btn--primary" data-quote>Crear cotización</button></div>`, { onMount: (w, close) => {
           A.$('[data-st]', w).addEventListener('change', async (e) => { r.status = e.target.value; await A.api('PUT', 'requests/' + r.id, r); draw(); A.toast('Estado actualizado'); });
@@ -47,7 +47,7 @@
           A.$('[data-quote]', w).addEventListener('click', async () => {
             const co = await A.getCompany(); const d = A.newDoc('cotizacion', co); const em = /@/.test(r.contact);
             Object.assign(d.client, { name: r.name, email: em ? r.contact : '', phone: em ? '' : r.contact }); d.lang = r.lang; d.people = r.people || ''; d.tripDate = r.date || ''; d.notes = r.text ? 'Solicitud recibida por el sitio:\n' + r.text : '';
-            d.items = (r.trip || []).map((t) => exps.find((x) => x.id === t)).filter(Boolean).map((e) => ({ desc: e.es.t, detail: e.es.d, qty: r.people || 1, price: e.price || 0 })); if (!d.items.length) d.items = [{ desc: '', detail: '', qty: r.people || 1, price: 0 }];
+            d.items = (r.trip || []).map((t) => plans.find((x) => x.id === t)).filter(Boolean).map((e) => ({ desc: e.es.t, detail: e.es.d, qty: r.people || 1, price: 0 })); if (!d.items.length) d.items = [{ desc: '', detail: '', qty: r.people || 1, price: 0 }];
             d.fromRequest = r.id; A.prefill = d; A.prefillDirty = true; close(); go('#/doc/nuevo/cotizacion');
           });
         } });
@@ -114,7 +114,7 @@
     if (type === 'cotizacion') return [...common(type), { k: 'validUntil', type: 'date', label: 'Válida hasta', w: 'third' }, { k: 'title', label: 'Título de la propuesta', ph: 'Ruta del Casao para 12 personas', w: 'full' }, { k: 'tripDate', type: 'date', label: 'Fecha del viaje', w: 'half' }, { k: 'people', type: 'number', label: 'Personas', w: 'half', min: 1 }, itemsField, { k: 'discountPct', type: 'number', label: 'Descuento (%)', w: 'half', min: 0 }, { k: 'ivaPct', type: 'number', label: 'IVA (%)', w: 'half', min: 0 }, ...notes];
     if (type === 'cobro') return [...common(type), { k: 'dueDate', type: 'date', label: 'Fecha límite de pago', w: 'third' }, { k: 'title', label: 'Concepto general', ph: 'Servicios de operación turística', w: 'full' }, itemsField, { k: 'discountPct', type: 'number', label: 'Descuento (%)', w: 'third', min: 0 }, { k: 'ivaPct', type: 'number', label: 'IVA (%)', w: 'third', min: 0 }, { k: 'retePct', type: 'number', label: 'Retención (%)', w: 'third', min: 0 }, { k: 'advance', type: 'money', label: 'Anticipo / abonos ya recibidos (COP)', w: 'half', min: 0 }, { k: 'bankIdx', type: 'select', label: 'Cuenta para el pago', options: banks.length ? banks : [[0, 'Sin cuentas: agrégalas en Datos de la empresa']], w: 'half' }, ...notes];
     if (type === 'pago') return [...common(type), { k: 'payDate', type: 'date', label: 'Fecha de pago', w: 'third' }, { k: 'payee', type: 'group', label: 'Beneficiario', fields: [{ k: 'name', label: 'Nombre o razón social', w: 'full', req: true }, { k: 'idType', type: 'select', label: 'Documento', options: IDT, w: 'third' }, { k: 'idNumber', label: 'Número', w: 'third' }, { k: 'phone', label: 'Teléfono', w: 'third' }, { k: 'email', label: 'Correo', w: 'full' }, { k: 'bank', label: 'Banco', w: 'third' }, { k: 'acctType', type: 'select', label: 'Tipo de cuenta', options: [['Ahorros', 'Ahorros'], ['Corriente', 'Corriente'], ['Nequi', 'Nequi'], ['Daviplata', 'Daviplata']], w: 'third' }, { k: 'acctNo', label: 'Número de cuenta', w: 'third' }] }, { k: 'category', label: 'Tipo de servicio', ph: 'Guía local, transporte, almuerzo…', w: 'half' }, { k: 'title', label: 'Concepto general', ph: 'Servicios del 12 de enero', w: 'half' }, itemsField, { k: 'ivaPct', type: 'number', label: 'IVA (%)', w: 'third', min: 0 }, { k: 'retePct', type: 'number', label: 'Retención (%)', w: 'third', min: 0 }, { k: 'method', type: 'select', label: 'Medio de pago', options: METHODS, w: 'third' }, { k: 'reference', label: 'Referencia / comprobante', w: 'full' }, ...notes];
-    return [...common(type), { k: 'title', label: 'Nombre del viaje', ph: 'Inmersión Cafetera', w: 'full', req: true }, { k: 'subtitle', label: 'Subtítulo (opcional)', w: 'full' }, { k: 'startDate', type: 'date', label: 'Inicio', w: 'third' }, { k: 'endDate', type: 'date', label: 'Fin', w: 'third' }, { k: 'people', type: 'number', label: 'Personas', w: 'third', min: 1 }, { k: 'contactName', label: 'Contacto durante el viaje', w: 'half' }, { k: 'contactPhone', label: 'Teléfono del contacto', w: 'half' },
+    return [...common(type), { k: 'title', label: 'Nombre del viaje', ph: 'La Ruta del Casao', w: 'full', req: true }, { k: 'subtitle', label: 'Subtítulo (opcional)', w: 'full' }, { k: 'startDate', type: 'date', label: 'Inicio', w: 'third' }, { k: 'endDate', type: 'date', label: 'Fin', w: 'third' }, { k: 'people', type: 'number', label: 'Personas', w: 'third', min: 1 }, { k: 'contactName', label: 'Contacto durante el viaje', w: 'half' }, { k: 'contactPhone', label: 'Teléfono del contacto', w: 'half' },
       { k: 'days', type: 'list', label: 'Programación', item: 'Día', add: 'Añadir día', title: (d, i) => `Día ${i + 1}${d.title ? ' · ' + d.title : ''}`, blank: { title: '', date: '', items: [{ time: '', text: '' }] }, fields: [{ k: 'title', label: 'Título del día', w: 'half' }, { k: 'date', type: 'date', label: 'Fecha', w: 'half' }, { k: 'items', type: 'list', label: 'Actividades', item: 'Actividad', add: 'Añadir actividad', title: (x) => [x.time, x.text].filter(Boolean).join(' · ').slice(0, 60), blank: { time: '', text: '' }, fields: [{ k: 'time', label: 'Hora', w: 'third', ph: '08:00' }, { k: 'text', type: 'textarea', label: 'Qué se hace', rows: 2, w: 'full' }] }] },
       { k: 'includes', type: 'strings', label: 'Incluye', add: 'Añadir' }, { k: 'excludes', type: 'strings', label: 'No incluye', add: 'Añadir' }, { k: 'recs', type: 'strings', label: 'Recomendaciones', add: 'Añadir' }, ...notes];
   }
@@ -123,7 +123,7 @@
     const co = await A.getCompany(); const clients = await A.api('GET', 'clients'); let d; let isNew = false;
     if (parts[0] === 'nuevo') { const type = parts[1]; if (!A.DOC[type]) return go('#/'); isNew = true; d = (A.prefill && A.prefill.type === type) ? A.prefill : A.newDoc(type, co); A.prefill = null; }
     else { try { d = await A.api('GET', 'docs/' + parts[0]); } catch (e) { main.innerHTML = '<p class="empty">Ese documento no existe.</p>'; return; } }
-    const T = A.DOC[d.type]; const exps = A.effective('EN_EXPERIENCES');
+    const T = A.DOC[d.type]; const plans = A.effective('EN_PROPS');
     A.dirty = isNew && !!A.prefillDirty; A.prefillDirty = false; let ed;
     main.innerHTML = `<div class="dochead"><a class="back" href="#/${T.route}">← ${E(T.plural)}</a><h1>${isNew ? (d.type === 'itinerario' ? 'Nuevo ' : 'Nueva ') + E(T.name.toLowerCase()) : E(T.name) + ' <span class="num">' + E(d.number) + '</span>'}</h1><div class="dochead__a"><span class="dirtyflag" hidden>● Sin guardar</span>
       <select id="dstate" aria-label="Estado">${T.states.map((s) => `<option value="${s[0]}"${s[0] === d.status ? ' selected' : ''}>${s[1]}</option>`).join('')}</select>
@@ -180,7 +180,7 @@
       const acts = [];
       if (d.type === 'cotizacion') acts.push(['Crear cuenta de cobro', 'cobro'], ['Crear itinerario', 'itinerario']);
       if (d.type === 'itinerario') acts.push(['Crear cotización para este cliente', 'cotizacion']);
-      acts.push(['Duplicar', 'dup']); if (d.type === 'itinerario') acts.push(['Cargar programación desde una experiencia…', 'load']); if (T.money) acts.push(['Agregar una experiencia al detalle…', 'addexp']);
+      acts.push(['Duplicar', 'dup']); if (d.type === 'itinerario') acts.push(['Cargar programación desde la ruta o un plan…', 'load']); if (T.money) acts.push(['Agregar una experiencia al detalle…', 'addexp']);
       if (d.id && d.status === 'borrador') acts.push(['Eliminar borrador', 'del']);
       const m = document.createElement('div'); m.className = 'menu'; m.innerHTML = acts.map((a) => `<button type="button" data-a="${a[1]}">${E(a[0])}</button>`).join('');
       const r = e.currentTarget.getBoundingClientRect(); m.style.top = r.bottom + window.scrollY + 4 + 'px'; m.style.left = Math.max(8, r.right - 260) + 'px'; document.body.appendChild(m);
@@ -190,7 +190,7 @@
     async function action(a) {
       if (a === 'del') { if (!(await A.confirm('Se elimina el borrador ' + d.number + '. El número no se reutiliza.', { title: '¿Eliminar borrador?', danger: true, yes: 'Eliminar' }))) return; await A.api('DELETE', 'docs/' + d.id); A.dirty = false; A.toast('Borrador eliminado'); return go('#/' + T.route); }
       if (a === 'dup') { const c = A.clone(d); ['id', 'number', 'created', 'updated', 'paidDate', 'fromRequest'].forEach((k) => delete c[k]); c.status = 'borrador'; c.date = A.today(); A.prefill = c; A.prefillDirty = true; go('#/doc/nuevo/' + d.type); return; }
-      if (a === 'addexp') return pickExp();
+      if (a === 'addexp') return pickPlan();
       if (a === 'load') return loadItinerary();
       if (a === 'cobro' || a === 'cotizacion' || a === 'itinerario') {
         if (!d.id && !(await save())) return;
@@ -201,20 +201,19 @@
         A.prefill = n; A.prefillDirty = true; go('#/doc/nuevo/' + a);
       }
     }
-    function pickExp() {
-      A.modal(`<h3 class="modal__h">Agregar experiencias al detalle</h3><div class="checks checks--col">${exps.map((e, i) => `<label class="check"><input type="checkbox" value="${i}"><span>${E(e.es.t)}${e.price ? ' <small>· $' + A.num(e.price) + ' por persona</small>' : ''}</span></label>`).join('')}</div><div class="modal__actions"><button class="btn" data-close>Cancelar</button><button class="btn btn--primary" data-ok>Agregar</button></div>`, { onMount: (m, close) => A.$('[data-ok]', m).addEventListener('click', () => {
-        A.$$('input:checked', m).forEach((c) => { const e = exps[+c.value]; const L = d.lang === 'en' ? 'en' : 'es'; d.items = d.items.filter((i) => i.desc || i.price); d.items.push({ desc: e[L].t, detail: e[L].d, qty: +d.people || 1, price: e.price || 0 }); });
+    function pickPlan() {
+      A.modal(`<h3 class="modal__h">Agregar planes al detalle</h3><div class="checks checks--col">${plans.map((e, i) => `<label class="check"><input type="checkbox" value="${i}"><span>${E(e.es.t)}</span></label>`).join('')}</div><div class="modal__actions"><button class="btn" data-close>Cancelar</button><button class="btn btn--primary" data-ok>Agregar</button></div>`, { onMount: (m, close) => A.$('[data-ok]', m).addEventListener('click', () => {
+        A.$$('input:checked', m).forEach((c) => { const e = plans[+c.value]; const L = d.lang === 'en' ? 'en' : 'es'; d.items = d.items.filter((i) => i.desc || i.price); d.items.push({ desc: e[L].t, detail: e[L].d, qty: +d.people || 1, price: 0 }); });
         close(); dirty(true); ed.draw(); paint();
       }) });
     }
     function loadItinerary() {
-      const imms = A.effective('EN_IMMERSIONS'); const casao = A.effective('EN_CASAO');
-      const opts = [['casao', 'Ruta del Casao (horario del día)'], ...exps.filter((e) => !e.route).map((e) => ['e:' + e.id, 'Experiencia: ' + e.es.t]), ...imms.map((m) => ['i:' + m.id, 'Inmersión: ' + m.es.t])];
+      const casao = A.effective('EN_CASAO');
+      const opts = [['casao', 'Ruta del Casao (horario del día)'], ...plans.filter((p) => p.id !== 'casao').map((p) => ['p:' + p.id, 'Plan: ' + p.es.t])];
       A.modal(`<h3 class="modal__h">Cargar programación</h3><p class="modal__p">Reemplaza el título y los días actuales con los de la opción elegida; puedes editarlos después.</p><div class="f"><select id="lsel">${opts.map((o) => `<option value="${o[0]}">${E(o[1])}</option>`).join('')}</select></div><div class="modal__actions"><button class="btn" data-close>Cancelar</button><button class="btn btn--primary" data-ok>Cargar</button></div>`, { onMount: (m, close) => A.$('[data-ok]', m).addEventListener('click', () => {
         const v = A.$('#lsel', m).value; const L = d.lang === 'en' ? 'en' : 'es';
         if (v === 'casao') { let t = 8 * 60; const c = casao[L]; d.title = c.title; d.subtitle = c.sub; d.days = [{ title: c.title, date: d.startDate || '', items: c.stops.map((s) => { const hh = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); t += (+s.mid || 30) + 8; return { time: hh, text: s.t + ' — ' + s.d }; }) }]; d.includes = ['Operación, guía y acompañamiento de Entre Nieblas', ...(casao[L].providers || []).filter((p) => !/Entre Nieblas/.test(p.n)).map((p) => p.n + ' (' + p.s + ')')]; }
-        else if (v.startsWith('e:')) { const e = exps.find((x) => x.id === v.slice(2)); d.title = e[L].t; d.subtitle = e.dur; d.days = [{ title: e[L].t, date: d.startDate || '', items: [{ time: '', text: e[L].d }] }]; d.includes = A.clone(e[L].inc); }
-        else { const mm = imms.find((x) => x.id === v.slice(2)); d.title = mm[L].t; d.subtitle = mm[L].pill; d.days = mm[L].itin.map((x) => ({ title: x[0], date: '', items: [{ time: '', text: x[1] }] })); }
+        else { const p = plans.find((x) => x.id === v.slice(2)); d.title = p[L].t; d.subtitle = p[L].tag; d.days = [{ title: p[L].t, date: d.startDate || '', items: [{ time: '', text: p[L].d }] }]; d.includes = A.clone(p[L].li); }
         close(); dirty(true); ed.draw(); paint();
       }) });
     }

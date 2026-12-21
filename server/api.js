@@ -6,8 +6,8 @@ const store = require('./store');
 const auth = require('./auth');
 
 const ROOT = path.join(__dirname, '..');
-const CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ', 'EN_STORY'];
-const ARRAY_KEYS = new Set(['EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS']);
+const CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ', 'EN_STORY'];
+const ARRAY_KEYS = new Set(['EN_PROPS']);
 const DOC_TYPES = Object.keys(store.PREFIX);
 
 const COMPANY_DEFAULT = {
@@ -44,7 +44,7 @@ const run = (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { timeout
 /* Fotos y videos del recorrido: todo lo que llega termina en el HTML del sitio, así que se valida cada campo */
 const RE = { key: /^[a-z0-9-]{1,60}$/, up: /^uploads\/[\w.-]+\.(webp|jpg|png)$/, c: /^#[0-9a-f]{6}$/i, pos: /^\d{1,3}% \d{1,3}%$/, lq: /^data:image\/webp;base64,[A-Za-z0-9+/=]{1,6000}$/, dur: /^\d{1,3}:\d{2}$/,
   vsrc: /^assets\/(video|uploads)\/[\w.-]+\.mp4$/, vposter: /^assets\/(video|uploads)\/[\w.-]+\.(webp|jpg|png)$/, sizes: [480, 640, 800, 1024, 1200, 1600] };
-const PLACES = ['nosotros', 'experiencias', 'comunidad', 'franja'];
+const PLACES = ['nosotros', 'propuestas', 'comunidad', 'franja'];
 const txt = (o) => !o || (typeof o.es === 'string' && typeof o.en === 'string' && o.es.length < 400 && o.en.length < 400);
 function validStory(v) {
   if (!v || typeof v !== 'object') return 'EN_STORY: formato inválido';

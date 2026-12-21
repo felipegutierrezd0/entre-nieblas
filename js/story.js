@@ -75,15 +75,8 @@
   }
 
   /* ---------- Ruta del Casao: una foto por parada (según lo que dice la parada) ---------- */
-  const STOP = [[/parapente|paragl/i, 'stopParapente'], [/mirador|viewpoint/i, 'stopMiradores'], [/templo|church/i, 'stopTemplo']];
+  const STOP = [[/recepci|welcome/i, 'stopRecepcion'], [/parapente|paragl/i, 'stopParapente'], [/mirador|viewpoint/i, 'stopMiradores'], [/templo|church/i, 'stopTemplo'], [/almuerzo|lunch/i, 'stopAlmuerzo'], [/caf[eé]|coffee/i, 'stopCafe']];
   const stopMedia = (title) => { const m = STOP.find((x) => x[0].test(title)); return m ? html(slot(m[1]), { cls: 'claro--tie claro--stop', sizes: '(max-width: 1020px) 90vw, 260px' }) : ''; };
-
-  /* ---------- Experiencias: dos claros dentro del carril, con un poco de profundidad al deslizar ---------- */
-  function railFigs() { return ['rail0', 'rail1', 'rail2'].map((k) => node(slot(k), { cls: 'claro--rail claro--io', sizes: '320px' })); }
-  function railParallax(rail) {
-    if (reduced) return; const rr = rail.getBoundingClientRect(); const mid = rr.left + rr.width / 2;
-    $$('.claro--rail', rail).forEach((f) => { const r = f.getBoundingClientRect(); const x = Math.max(-1, Math.min(1, (r.left + r.width / 2 - mid) / (rr.width / 2 + r.width / 2))); f.style.setProperty('--dx', (-x * 26).toFixed(1) + 'px'); });
-  }
 
   /* ---------- Videos: ventanas verticales con los controles en el alféizar ---------- */
   const players = []; let active = null;
@@ -155,12 +148,12 @@
   }
   const videosIn = (place) => (D.videos || []).filter((d) => (d.place || 'nosotros') === place);   // dónde se muestra cada video (se elige en /admin)
   function buildVideos() {
-    [['nosotros', $('#vidRow')], ['experiencias', $('[data-vids=experiencias]')], ['comunidad', $('[data-vids=comunidad]')]].forEach(([place, row]) => {
+    [['nosotros', $('#vidRow')], ['propuestas', $('[data-vids=propuestas]')], ['comunidad', $('[data-vids=comunidad]')]].forEach(([place, row]) => {
       if (!row) return; const list = videosIn(place); list.forEach((d) => player(d, row, list));
     });
     if (!videosIn('nosotros').length) { const g = $('#aboutVids'); if (g) { g.closest('.about__grid').classList.add('about__grid--solo'); g.remove(); } }
     $$('[data-vids]').forEach((r) => { if (!r.children.length) r.remove(); });
-    const tour = $('[data-band=experiencias]'); if (tour && !videosIn('experiencias').length) tour.remove();
+    const tour = $('[data-band=propuestas]'); if (tour && !videosIn('propuestas').length) tour.remove();
     const fest = $('[data-band=comunidad]'); if (fest && !$('.vwin, .claro', fest)) fest.remove();
   }
 
@@ -223,5 +216,5 @@
 
   buildMirilla(); hydrate(); buildVideos(); buildDesfile(); setupCta();
   new MutationObserver(refresh).observe(root, { attributes: true, attributeFilter: ['lang'] });
-  window.ENStory = { html, node, mount, manifestFig, manifestProgress, stopMedia, railFigs, railParallax, pauseAll: () => players.forEach((p) => p.pause()), refresh };
+  window.ENStory = { html, node, mount, manifestFig, manifestProgress, stopMedia, pauseAll: () => players.forEach((p) => p.pause()), refresh };
 })();

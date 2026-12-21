@@ -3,9 +3,6 @@
   'use strict';
   const A = window.A; const E = A.esc;
 
-  const CATS = [['nature', 'Respirar · Naturaleza'], ['adventure', 'Moverme · Aventura'], ['culture', 'Aprender · Cultura'], ['food', 'Saborear · Gastronomía'], ['community', 'Aportar · Comunidad']];
-  const LVL = [['', 'Sin nivel'], ['easy', 'Nivel fácil'], ['mid', 'Nivel moderado'], ['calm', 'Ritmo tranquilo']];
-  const WHO = [['familia', 'Familia'], ['pareja', 'Pareja'], ['empresa', 'Empresa / equipo'], ['educativo', 'Colegio o universidad'], ['amigos', 'Amigos / grupos'], ['solo', 'Solo/a']];
   const ES = { es: 'Español', en: 'English' };
   const ttl = (it) => (it.es && it.es.t) || it.id || 'Sin título';
 
@@ -92,66 +89,18 @@
     return '';
   }
 
-  /* ================= Experiencias ================= */
-  A.pages['contenido/experiencias'] = (main) => collectionPage(main, {
-    key: 'EN_EXPERIENCES', title: 'Experiencias', desc: 'Las tarjetas del carrusel «¿Qué te mueve?» y su página de detalle. Los cambios se ven en el sitio al guardar.', view: '/#experiencias', add: 'Nueva experiencia',
-    sub: (it) => `${it.dur || ''}${it.price ? ' · desde $' + A.num(it.price) : ''}`,
-    blank: () => ({ id: '', slug: '', short: { es: '', en: '' }, cats: ['nature'], img: 'c1.jpg', dur: '3 h', lvl: '', price: '', grp: [2, 10], es: { t: '', d: '', inc: [] }, en: { t: '', d: '', inc: [] } }),
-    validate(it, all) {
-      const e = checkIds(it, all, 'Experiencia'); if (e) return e;
-      if (!it.slug) it.slug = A.slug(it.es.t) || it.id; if (all.filter((x) => x.slug === it.slug).length > 1) it.slug += '-' + Math.random().toString(36).slice(2, 5);
-      if (!it.cats.length) return `«${it.es.t}»: elige al menos una categoría.`; if (!it.dur.trim()) return `«${it.es.t}»: falta la duración.`;
-      if (!it.short.es) it.short.es = it.es.t.split(/\s+/).slice(0, 2).join(' '); if (!it.short.en) it.short.en = it.en.t.split(/\s+/).slice(0, 2).join(' ');
-      return '';
-    },
-    prep(it) { if (!it.grp) it.grp = [0, 0]; if (it.price == null) it.price = ''; if (it.lvl == null) it.lvl = ''; },
-    clean(it) { delete it.__new; if (it.price === '' || !+it.price) delete it.price; else it.price = +it.price; if (!it.lvl) delete it.lvl; if (!it.grp || !(+it.grp[0] || +it.grp[1])) delete it.grp; else it.grp = it.grp.map(Number); },
-    sync(work) {   // si se elimina una experiencia, se quita de las propuestas que la usaban
-      const ids = new Set(work.map((x) => x.id)); const props = A.effective('EN_PROPS'); let ch = false;
-      props.forEach((p) => { const n = p.exps.filter((x) => ids.has(x)); if (n.length !== p.exps.length) { p.exps = n; ch = true; } }); if (ch) A.content.EN_PROPS = props;
-    },
-    schema: (work, fresh) => [
-      { k: 'id', label: 'Identificador interno', hint: 'Solo letras, números y guiones. No se puede cambiar después.', w: 'half', ro: (o) => !fresh && !!o.id },
-      { k: 'slug', label: 'Dirección web', hint: 'Ej. cabalgata-caminos-de-herradura (se crea sola si la dejas vacía)', w: 'half' },
-      { k: 'img', type: 'image', label: 'Foto', w: 'full' },
-      { k: 'cats', type: 'checks', label: 'Categorías (filtros del carrusel)', options: CATS },
-      { k: 'dur', label: 'Duración', ph: '3 h', hint: 'Ej. 3 h · 2.5 h · 5–6 h', w: 'third', req: true },
-      { k: 'lvl', type: 'select', label: 'Nivel', options: LVL, w: 'third' },
-      { k: 'price', type: 'money', label: 'Desde (COP por persona)', hint: 'Vacío = no se muestra precio', w: 'third', min: 0 },
-      { k: 'grp', type: 'tuple', label: 'Tamaño del grupo', labels: ['Mínimo', 'Máximo'] },
-      { k: 'short', type: 'group', label: 'Nombre corto (se usa en búsquedas y chips)', fields: [{ k: 'es', label: 'Español', w: 'half' }, { k: 'en', label: 'English', w: 'half' }] },
-      ...['es', 'en'].map((l) => ({ k: l, type: 'group', label: ES[l], fields: [{ k: 't', label: 'Título', req: true }, { k: 'd', type: 'textarea', label: 'Descripción', rows: 4 }, { k: 'inc', type: 'strings', label: 'Qué incluye', add: 'Añadir ítem' }] }))
-    ]
-  });
-
-  /* ================= Inmersiones ================= */
-  A.pages['contenido/inmersiones'] = (main) => collectionPage(main, {
-    key: 'EN_IMMERSIONS', title: 'Inmersiones', desc: 'Viajes de varios días, con su itinerario día a día.', view: '/#inmersiones', add: 'Nueva inmersión',
-    sub: (it) => (it.es && it.es.pill) || '',
-    blank: () => ({ id: '', short: { es: '', en: '' }, img: 'wide-c.jpg', suggest: [], es: { t: '', d: '', pill: '2 días · 1 noche', itin: [['Día 1', '']] }, en: { t: '', d: '', pill: '2 days · 1 night', itin: [['Day 1', '']] } }),
-    validate(it, all) { const e = checkIds(it, all, 'Inmersión'); if (e) return e; if (!it.short.es) it.short.es = it.es.t.replace(/^Inmersi[oó]n\s+/i, ''); if (!it.short.en) it.short.en = it.en.t.replace(/\s*Immersion$/i, ''); return ''; },
-    clean(it) { delete it.__new; },
-    schema: (work, fresh) => [
-      { k: 'id', label: 'Identificador interno', hint: 'Solo letras, números y guiones. No se puede cambiar después.', w: 'half', ro: (o) => !fresh && !!o.id },
-      { k: 'img', type: 'image', label: 'Foto', w: 'half' },
-      { k: 'suggest', type: 'checks', label: 'Se sugiere en «Arma tu viaje» a quienes eligen…', options: CATS },
-      { k: 'short', type: 'group', label: 'Nombre corto', fields: [{ k: 'es', label: 'Español', w: 'half' }, { k: 'en', label: 'English', w: 'half' }] },
-      ...['es', 'en'].map((l) => ({ k: l, type: 'group', label: ES[l], fields: [{ k: 't', label: 'Título', req: true }, { k: 'pill', label: 'Duración', ph: '3 días · 2 noches', w: 'half' }, { k: 'd', type: 'textarea', label: 'Descripción', rows: 3 }, { k: 'itin', type: 'pairs', label: 'Itinerario', labels: ['Día 1', 'Qué se hace'], add: 'Añadir día' }] }))
-    ]
-  });
-
   /* ================= Propuestas ================= */
+  const fotos = () => Object.entries(A.effective('EN_STORY').photos).map(([k, p]) => [k, (p.alt && p.alt.es ? p.alt.es.slice(0, 70) : k)]);
   A.pages['contenido/propuestas'] = (main) => collectionPage(main, {
-    key: 'EN_PROPS', title: 'Propuestas por tipo de grupo', desc: 'Un plan para familias, parejas, empresas, colegios y eventos.', view: '/#propuestas', add: 'Nueva propuesta',
-    sub: (it) => (WHO.find((w) => w[0] === it.who) || [0, ''])[1],
-    blank: () => ({ id: '', who: 'familia', exps: [], es: { t: '', d: '', li: [] }, en: { t: '', d: '', li: [] } }),
-    validate(it, all) { return checkIds(it, all, 'Propuesta'); },
+    key: 'EN_PROPS', title: 'Propuestas', desc: 'Las formas de vivir La Merced que se muestran en el sitio y en «Arma tu viaje».', view: '/#propuestas', add: 'Nueva propuesta',
+    sub: (it) => (it.es && it.es.tag) || '',
+    blank: () => ({ id: '', foto: '', es: { t: '', tag: '', d: '', li: [] }, en: { t: '', tag: '', d: '', li: [] } }),
+    validate(it, all) { const e = checkIds(it, all, 'Propuesta'); if (e) return e; return it.id === 'custom' ? 'El identificador «custom» está reservado.' : ''; },
     clean(it) { delete it.__new; },
     schema: (work, fresh) => [
-      { k: 'id', label: 'Identificador interno', w: 'half', ro: (o) => !fresh && !!o.id },
-      { k: 'who', type: 'select', label: 'Se sugiere a quien viaja como…', options: WHO, w: 'half' },
-      { k: 'exps', type: 'checks', label: 'Experiencias ideales', options: () => A.effective('EN_EXPERIENCES').map((x) => [x.id, x.es.t]) },
-      ...['es', 'en'].map((l) => ({ k: l, type: 'group', label: ES[l], fields: [{ k: 't', label: 'Título', req: true }, { k: 'd', type: 'textarea', label: 'Descripción', rows: 3 }, { k: 'li', type: 'strings', label: 'Puntos clave', add: 'Añadir punto' }] }))
+      { k: 'id', label: 'Identificador interno', hint: 'Solo letras, números y guiones. No se puede cambiar después.', w: 'half', ro: (o) => !fresh && !!o.id },
+      { k: 'foto', type: 'select', label: 'Foto (las de «Fotos y videos del recorrido»)', options: [['', 'Sin foto'], ...fotos()], w: 'half' },
+      ...['es', 'en'].map((l) => ({ k: l, type: 'group', label: ES[l], fields: [{ k: 't', label: 'Título', req: true }, { k: 'tag', label: 'Cuándo o cuánto dura', ph: '1 día', w: 'half' }, { k: 'd', type: 'textarea', label: 'Descripción', rows: 3 }, { k: 'li', type: 'strings', label: 'Qué incluye', add: 'Añadir punto' }] }))
     ]
   });
 
@@ -240,7 +189,7 @@
   /* ================= Fotos ================= */
   A.pages['contenido/fotos'] = async (main) => {
     main.innerHTML = A.pageHead('Fotos', 'Las fotos del sitio y su descripción (la usan los lectores de pantalla y los buscadores). Las fotos subidas se reducen y se convierten a WebP.', `<label class="btn btn--primary">Subir foto<input type="file" accept="image/jpeg,image/png,image/webp" hidden id="upl"></label>`) + '<div class="gallery" id="gal">Cargando…</div>';
-    const used = () => { const s = JSON.stringify([A.effective('EN_EXPERIENCES'), A.effective('EN_IMMERSIONS'), A.effective('EN_CASAO'), A.effective('EN_CONFIG').hero || '']); return (p) => s.includes('"' + p + '"'); };
+    const used = () => { const s = JSON.stringify([A.effective('EN_CASAO'), A.effective('EN_CONFIG').hero || '']); return (p) => s.includes('"' + p + '"'); };
     async function draw() {
       const list = await A.api('GET', 'images'); const isUsed = used(); const alts = A.effective('EN_ALT');
       A.$('#gal', main).innerHTML = list.map((im) => { const key = im.path.replace(/\.\w+$/, ''); const a = alts[key] || {};

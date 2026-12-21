@@ -161,7 +161,7 @@
   };
 
   /* ---------- contenido del sitio: base (js/i18n.js) + cambios guardados ---------- */
-  A.CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_EXPERIENCES', 'EN_IMMERSIONS', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ', 'EN_STORY'];
+  A.CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ', 'EN_STORY'];
   A.snapshotBase = () => { A.CONTENT_KEYS.forEach((k) => { A.base[k] = A.clone(window[k]); }); };
   A.effective = function (key) {
     const b = A.base[key]; const o = A.content[key];

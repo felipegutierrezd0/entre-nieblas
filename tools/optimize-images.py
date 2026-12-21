@@ -3,8 +3,7 @@
 
 Uso:  python3 tools/optimize-images.py <carpeta-con-originales>
 
-Nombres de entrada esperados (JPG/PNG): c1..c9 (retratos 3:4), wide-a, wide-b, wide-c (panorámicas 1600x840),
-wide-c1..wide-c9 (cabecera de la ficha de cada retrato), forest (hero, 1920x1009), hero-m (opcional, 4:5) e intro-poster. Requiere Pillow con soporte WebP/AVIF.
+Nombres de entrada esperados (JPG/PNG): wide-a, wide-b (panorámicas 1600x840), forest (hero, 1920x1009), hero-m (opcional, 4:5) e intro-poster. Requiere Pillow con soporte WebP/AVIF.
 """
 import os, sys
 from PIL import Image
@@ -20,11 +19,7 @@ def find(name):
     return None
 def rs(im, w): return im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
 
-for i in range(1, 10):
-    im = find(f'c{i}')
-    if im:
-        for w in (160, 400, 756): rs(im, w).save(f'{out}/c{i}-{w}.webp', 'WEBP', quality=76, method=6)
-for n in ['a', 'b', 'c'] + [f'c{i}' for i in range(1, 10)]:
+for n in 'ab':
     im = find(f'wide-{n}')
     if im:
         for w in (640, 1024, 1600): rs(im, w).save(f'{out}/wide-{n}-{w}.webp', 'WEBP', quality=74, method=6)

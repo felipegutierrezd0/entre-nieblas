@@ -7,12 +7,12 @@
   const SLOTS = [
     ['manifest0', 'Inicio · propósito, primer tercio', 'Vertical'], ['manifest1', 'Inicio · propósito, segundo tercio', 'Vertical'], ['manifest2', 'Inicio · propósito, tercer tercio', 'Vertical'],
     ['cta', 'Cierre de página · fondo de «¿Abrimos la ventana?»', 'Horizontal'],
-    ['rail0', 'Experiencias · entre las tarjetas (primera)', 'Vertical'], ['rail1', 'Experiencias · entre las tarjetas (segunda)', 'Vertical'], ['rail2', 'Experiencias · entre las tarjetas (tercera)', 'Vertical'],
+    ['stopRecepcion', 'Ruta del Casao · parada de la recepción', 'Vertical u horizontal'], ['stopAlmuerzo', 'Ruta del Casao · parada del almuerzo', 'Vertical u horizontal'], ['stopCafe', 'Ruta del Casao · parada del café', 'Vertical u horizontal'],
     ['stopParapente', 'Ruta del Casao · parada del parapente', 'Vertical u horizontal'], ['stopMiradores', 'Ruta del Casao · parada de los miradores', 'Vertical u horizontal'], ['stopTemplo', 'Ruta del Casao · parada del templo', 'Vertical u horizontal'],
-    ['inmersiones', 'Inmersiones · junto a las pestañas', 'Vertical'], ['comunidad', 'Comunidad · bajo el texto', 'Vertical'], ['fiesta0', 'Comunidad · fiestas y tradiciones (primera)', 'Vertical'], ['fiesta1', 'Comunidad · fiestas y tradiciones (segunda)', 'Vertical'],
+    ['comunidad', 'Comunidad · bajo el texto', 'Vertical'], ['fiesta0', 'Comunidad · fiestas y tradiciones (primera)', 'Vertical'], ['fiesta1', 'Comunidad · fiestas y tradiciones (segunda)', 'Vertical'],
     ['nosotros', 'Nosotros · banda bajo los videos', 'Horizontal'], ['nosotros2', 'Nosotros · al lado de la banda', 'Vertical']
   ];
-  const PLACES = [['nosotros', 'Nosotros'], ['experiencias', 'Experiencias («Así es un recorrido»)'], ['comunidad', 'Comunidad («Fiestas y tradiciones»)'], ['franja', 'Inicio · franja, en bucle y sin sonido']];
+  const PLACES = [['nosotros', 'Nosotros'], ['propuestas', 'Propuestas («Así es un recorrido»)'], ['comunidad', 'Comunidad («Fiestas y tradiciones»)'], ['franja', 'Inicio · franja, en bucle y sin sonido']];
   const placeName = (p) => (PLACES.find((x) => x[0] === (p || 'nosotros')) || PLACES[0])[1];
   const thumb = (n, p) => (p.up ? '/assets/' + p.up : '/assets/img/story/' + n + '-' + p.s[0] + '.webp');
   const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
