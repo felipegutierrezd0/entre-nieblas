@@ -406,8 +406,8 @@
   }
   function setupIntro() {
     const portrait = () => window.matchMedia && matchMedia('(orientation: portrait)').matches;
-    vid.addEventListener('timeupdate', () => { if (vid.duration && vid.currentTime >= vid.duration * 0.9) leaveIntro(); });
-    vid.addEventListener('ended', leaveIntro); vid.addEventListener('error', leaveIntro);
+    // la ventana se abre por completo y se queda abierta un instante antes de dar paso a la página
+    vid.addEventListener('ended', () => setTimeout(leaveIntro, 350)); vid.addEventListener('error', leaveIntro);
     intro.addEventListener('click', leaveIntro); $('#introSkip').addEventListener('click', leaveIntro);
     document.addEventListener('keydown', (e) => { if (!introDone && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); leaveIntro(); } });
     $('#replayIntro').addEventListener('click', startIntro);
