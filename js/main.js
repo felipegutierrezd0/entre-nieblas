@@ -295,8 +295,7 @@
     const e = v === 'experiencias' && rest ? EXPS.find((x) => x.slug === rest) : null;
     return { v: VIEWS.includes(v) ? v : 'home', d: e ? e.id : null };
   }
-  const WIDE_POS = [15, 85, 50, 30, 80, 10, 25, 55, 90];
-  function wideFor(e) { if (isUp(e.img)) return { f: e.img, x: 50 }; if (e.route || imgWide(e.img)) return { f: imgWide(e.img) ? e.img : 'wide-b.jpg', x: 50 }; const n = +(e.img.match(/c(\d)/) || [0, 1])[1]; return { f: n <= 3 ? 'wide-c.jpg' : n <= 6 ? 'wide-a.jpg' : 'wide-b.jpg', x: WIDE_POS[n - 1] || 50 }; }
+  function wideFor(e) { if (isUp(e.img)) return { f: e.img, x: 50 }; if (e.route || imgWide(e.img)) return { f: imgWide(e.img) ? e.img : 'wide-b.jpg', x: 50 }; return { f: 'wide-' + e.img, x: 50 }; }   // cada retrato c1..c9 tiene su panorámica de la misma foto
   // El foco se queda dentro de la ventana modal: Tab/Shift+Tab dan la vuelta entre su primer y último elemento
   function trapFocus(dlg) {
     dlg.addEventListener('keydown', (e) => {
@@ -655,7 +654,7 @@
     root.classList.remove('intro-over', 'hero-in'); root.classList.add('has-intro');
     pageEls().forEach((n) => n.setAttribute('inert', '')); window.scrollTo(0, 0);
     vid.currentTime = 0;
-    const go = () => { vid.classList.add('is-ready'); const p = vid.play(); if (p && p.catch) p.catch(() => setTimeout(leaveIntro, 300)); };
+    const go = () => { vid.classList.add('is-ready'); vid.playbackRate = .6; const p = vid.play(); if (p && p.catch) p.catch(() => setTimeout(leaveIntro, 300)); };
     if (vid.readyState >= 3) go(); else vid.addEventListener('canplay', go, { once: true });
     clearTimeout(readyTimer); readyTimer = setTimeout(() => { if (!vid.classList.contains('is-ready')) leaveIntro(); }, 800);   // si el video no está listo, no se espera
     clearTimeout(safety); safety = setTimeout(leaveIntro, 3500);
@@ -663,7 +662,7 @@
   }
   function setupIntro() {
     const portrait = () => window.matchMedia && matchMedia('(orientation: portrait)').matches;
-    vid.addEventListener('timeupdate', () => { if (vid.duration && vid.currentTime >= vid.duration * (portrait() ? 0.65 : 0.82)) leaveIntro(); });
+    vid.addEventListener('timeupdate', () => { if (vid.duration && vid.currentTime >= vid.duration * 0.9) leaveIntro(); });
     vid.addEventListener('ended', leaveIntro); vid.addEventListener('error', leaveIntro);
     intro.addEventListener('click', leaveIntro); $('#introSkip').addEventListener('click', leaveIntro);
     document.addEventListener('keydown', (e) => { if (!introDone && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); leaveIntro(); } });

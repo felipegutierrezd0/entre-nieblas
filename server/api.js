@@ -44,6 +44,7 @@ const run = (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { timeout
 /* Fotos y videos del recorrido: todo lo que llega termina en el HTML del sitio, así que se valida cada campo */
 const RE = { key: /^[a-z0-9-]{1,60}$/, up: /^uploads\/[\w.-]+\.(webp|jpg|png)$/, c: /^#[0-9a-f]{6}$/i, pos: /^\d{1,3}% \d{1,3}%$/, lq: /^data:image\/webp;base64,[A-Za-z0-9+/=]{1,6000}$/, dur: /^\d{1,3}:\d{2}$/,
   vsrc: /^assets\/(video|uploads)\/[\w.-]+\.mp4$/, vposter: /^assets\/(video|uploads)\/[\w.-]+\.(webp|jpg|png)$/, sizes: [480, 640, 800, 1024, 1200, 1600] };
+const PLACES = ['nosotros', 'experiencias', 'comunidad', 'franja'];
 const txt = (o) => !o || (typeof o.es === 'string' && typeof o.en === 'string' && o.es.length < 400 && o.en.length < 400);
 function validStory(v) {
   if (!v || typeof v !== 'object') return 'EN_STORY: formato inválido';
@@ -57,11 +58,13 @@ function validStory(v) {
     if (![p.alt, p.cap, p.tag].every(txt)) return 'Foto «' + k + '»: textos inválidos';
   }
   for (const [k, n] of Object.entries(v.slots || {})) if (!/^[A-Za-z0-9]{1,30}$/.test(k) || typeof n !== 'string' || (n && !RE.key.test(n))) return 'Lugar «' + k + '» inválido';
+  if (v.strip !== undefined && !(Array.isArray(v.strip) && v.strip.length <= 30 && v.strip.every((k) => typeof k === 'string' && RE.key.test(k)))) return 'Franja: máximo 30 fotos válidas';
   if (v.videos !== undefined) {
-    if (!Array.isArray(v.videos) || v.videos.length > 8) return 'Videos: máximo 8';
+    if (!Array.isArray(v.videos) || v.videos.length > 12) return 'Videos: máximo 12';
     for (const d of v.videos) {
       if (!d || !RE.key.test(d.id || '') || !RE.vsrc.test(d.src || '') || !RE.vposter.test(d.poster || '') || !RE.dur.test(d.dur || '') || !RE.c.test(d.c || '') || !(+d.w > 0 && +d.h > 0)) return 'Video inválido: revisa el archivo, el póster y la duración';
       if (!txt(d.title) || !txt(d.tag)) return 'Video: textos inválidos';
+      if (d.place !== undefined && !PLACES.includes(d.place)) return 'Video: lugar inválido';
     }
   }
   return '';

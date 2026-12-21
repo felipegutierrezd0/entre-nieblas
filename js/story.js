@@ -53,7 +53,7 @@
     $$('.claro[data-m]').forEach((f) => {
       const p = D.photos[f.dataset.m]; if (!p) return; $('img', f).alt = p.alt[l];
     });
-    players.forEach((p) => p.lang());
+    players.forEach((p) => p.lang()); loops.forEach((l) => l.lang());
   }
 
   /* ---------- Home: mirilla del manifiesto (escritorio) y claros intercalados (móvil) ---------- */
@@ -79,7 +79,7 @@
   const stopMedia = (title) => { const m = STOP.find((x) => x[0].test(title)); return m ? html(slot(m[1]), { cls: 'claro--tie claro--stop', sizes: '(max-width: 1020px) 90vw, 260px' }) : ''; };
 
   /* ---------- Experiencias: dos claros dentro del carril, con un poco de profundidad al deslizar ---------- */
-  function railFigs() { return ['rail0', 'rail1'].map((k) => node(slot(k), { cls: 'claro--rail claro--io', sizes: '320px' })); }
+  function railFigs() { return ['rail0', 'rail1', 'rail2'].map((k) => node(slot(k), { cls: 'claro--rail claro--io', sizes: '320px' })); }
   function railParallax(rail) {
     if (reduced) return; const rr = rail.getBoundingClientRect(); const mid = rr.left + rr.width / 2;
     $$('.claro--rail', rail).forEach((f) => { const r = f.getBoundingClientRect(); const x = Math.max(-1, Math.min(1, (r.left + r.width / 2 - mid) / (rr.width / 2 + r.width / 2))); f.style.setProperty('--dx', (-x * 26).toFixed(1) + 'px'); });
@@ -95,7 +95,8 @@
   };
   const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-  function player(d, i) {
+  function player(d, row, list) {
+    const i = list.indexOf(d);
     const fig = document.createElement('figure'); fig.className = 'vwin' + (d.w > d.h ? ' vwin--land' : ''); fig.dataset.id = d.id; fig.style.cssText = `--ar:${d.w}/${d.h};--tone:${d.c}`;
     fig.innerHTML = `<div class="claro__frame"><div class="claro__pane vwin__pane">
         <video preload="none" playsinline controls poster="${BASE}${d.poster}" width="${d.w}" height="${d.h}"><source src="${BASE}${d.src}" type="video/mp4"></video>
@@ -106,7 +107,7 @@
       </div></div>
       <div class="vwin__sill" role="group"><button class="vwin__btn" type="button" data-a="play">${ICON.play}</button><input class="vwin__seek" type="range" min="0" max="1000" value="0" step="1"><span class="vwin__time">0:00 / ${d.dur}</span><button class="vwin__btn" type="button" data-a="mute">${ICON.vol}</button><button class="vwin__btn" type="button" data-a="full">${ICON.full}</button></div>
       <p class="vwin__lang"></p><span class="sr-only" role="status" aria-live="polite"></span>`;
-    $('#vidRow').appendChild(fig);
+    row.appendChild(fig);
     const v = $('video', fig); const big = $('.vwin__big', fig); const seek = $('.vwin__seek', fig); const live = $('[role=status]', fig); const end = $('.vwin__end', fig); const err = $('.vwin__err', fig);
     v.removeAttribute('controls'); fig.classList.add('is-ready');
     const say = (k) => { live.textContent = t(k); };
@@ -129,7 +130,7 @@
     v.addEventListener('playing', () => fig.classList.remove('is-loading'));
     v.addEventListener('waiting', () => fig.classList.add('is-loading'));
     v.addEventListener('pause', () => { if (!v.ended) { sync(); say('story.state.pause'); } });
-    v.addEventListener('ended', () => { fig.classList.add('is-ended'); fig.classList.remove('is-playing'); end.hidden = false; $('[data-a=next]', fig).hidden = i >= D.videos.length - 1; sync(); say('story.state.end'); });
+    v.addEventListener('ended', () => { fig.classList.add('is-ended'); fig.classList.remove('is-playing'); end.hidden = false; $('[data-a=next]', fig).hidden = i >= list.length - 1; sync(); say('story.state.end'); });
     v.addEventListener('error', () => { err.hidden = false; fig.classList.remove('is-loading'); });
     v.addEventListener('timeupdate', () => { const dur = v.duration || 0; seek.value = dur ? Math.round(v.currentTime / dur * 1000) : 0; seek.setAttribute('aria-valuetext', `${mmss(v.currentTime)} / ${mmss(dur)}`); $('.vwin__time', fig).textContent = `${mmss(v.currentTime)} / ${mmss(dur || 0)}`; });
     seek.addEventListener('input', () => { if (v.duration) v.currentTime = seek.value / 1000 * v.duration; });
@@ -141,7 +142,7 @@
       else if (a === 'mute') { v.muted = !v.muted; b.innerHTML = v.muted ? ICON.mute : ICON.vol; b.setAttribute('aria-label', v.muted ? t('story.unmute') : t('story.mute')); }
       else if (a === 'full') { if (v.requestFullscreen) v.requestFullscreen().catch(() => {}); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }
       else if (a === 'again') { v.currentTime = 0; start(); }
-      else if (a === 'next') { const o = players[i + 1]; if (o) { o.el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center', inline: 'center' }); $('.vwin__big', o.el).focus({ preventScroll: true }); } }
+      else if (a === 'next') { const o = players.find((q) => q.el === fig.nextElementSibling); if (o) { o.el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center', inline: 'center' }); $('.vwin__big', o.el).focus({ preventScroll: true }); } }
     });
     fig.addEventListener('keydown', (e) => {   // Espacio y Enter ya los resuelven los botones; aquí k, m, f y las flechas
       if (e.target.matches('input')) return; const k = e.key.toLowerCase();
@@ -152,12 +153,60 @@
     new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting && !v.paused && !document.fullscreenElement) v.pause(); }), { threshold: 0.35 }).observe(fig);
     p.lang(); sync();
   }
+  const videosIn = (place) => (D.videos || []).filter((d) => (d.place || 'nosotros') === place);   // dónde se muestra cada video (se elige en /admin)
   function buildVideos() {
-    const row = $('#vidRow'); if (!row) return;
-    if (!(D.videos || []).length) { const g = $('#aboutVids'); if (g) { g.closest('.about__grid').classList.add('about__grid--solo'); g.remove(); } return; }
-    D.videos.forEach((d, i) => player(d, i));
+    [['nosotros', $('#vidRow')], ['experiencias', $('[data-vids=experiencias]')], ['comunidad', $('[data-vids=comunidad]')]].forEach(([place, row]) => {
+      if (!row) return; const list = videosIn(place); list.forEach((d) => player(d, row, list));
+    });
+    if (!videosIn('nosotros').length) { const g = $('#aboutVids'); if (g) { g.closest('.about__grid').classList.add('about__grid--solo'); g.remove(); } }
+    $$('[data-vids]').forEach((r) => { if (!r.children.length) r.remove(); });
+    const tour = $('[data-band=experiencias]'); if (tour && !videosIn('experiencias').length) tour.remove();
+    const fest = $('[data-band=comunidad]'); if (fest && !$('.vwin, .claro', fest)) fest.remove();
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) players.forEach((p) => p.pause()); });
+
+  /* ---------- Inicio: «Así se vive La Merced» ---------- */
+  const loops = [];   // videos cortos, en bucle y sin sonido; solo corren mientras se ven
+  function loop(d) {
+    const fig = document.createElement('figure'); fig.className = 'claro claro--loop claro--io is-loaded'; fig.dataset.b = '1'; fig.style.cssText = `--ar:${d.w}/${d.h};--tone:${d.c}`;
+    fig.innerHTML = `<div class="claro__frame"><div class="claro__pane"><video muted loop playsinline preload="none" poster="${BASE}${d.poster}" width="${d.w}" height="${d.h}"><source src="${BASE}${d.src}" type="video/mp4"></video>
+      <i class="claro__fog claro__fog--l" aria-hidden="true"></i><i class="claro__fog claro__fog--r" aria-hidden="true"></i><button type="button" class="loop__btn"></button></div></div>`;
+    const v = $('video', fig); const b = $('button', fig); v.muted = true;
+    const saver = !!(navigator.connection && navigator.connection.saveData);
+    const l = { el: fig, v, seen: false, off: reduced || saver,   // off: en pausa por decisión del visitante (o por «reducir movimiento» y ahorro de datos)
+      sync() { if (this.seen && !this.off && !document.hidden) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } else v.pause(); },
+      lang() { v.setAttribute('aria-label', d.title[L()]); b.setAttribute('aria-label', v.paused ? t('vive.play') : t('vive.pause')); },
+      icon() { b.innerHTML = v.paused ? ICON.play : ICON.pause; this.lang(); } };
+    v.addEventListener('play', () => l.icon()); v.addEventListener('pause', () => l.icon());
+    b.addEventListener('click', () => { l.off = !v.paused; l.seen = true; l.sync(); });
+    new IntersectionObserver((es) => es.forEach((x) => { l.seen = x.intersectionRatio >= 0.5; l.sync(); }), { threshold: [0, 0.5] }).observe(fig);
+    if (reduced) fig.classList.add('is-open'); else io.observe(fig);
+    l.icon(); loops.push(l); return fig;
+  }
+  function buildDesfile() {
+    const box = $('#desfile'); if (!box) return;
+    const items = (D.strip || []).filter((k) => D.photos[k]).map((k) => node(k, { cls: 'claro--io', sizes: '(max-width: 700px) 70vw, 320px' }));
+    videosIn('franja').forEach((d, i) => items.splice(Math.min(items.length, 1 + i * 3), 0, loop(d)));
+    if (!items.length) { box.closest('section').remove(); return; }
+    items.forEach((el) => box.appendChild(el)); mount(box);
+
+    // La franja avanza con la página hasta que el visitante la toma (arrastra, desliza, usa flechas o teclado)
+    let manual = reduced;
+    const take = () => { manual = true; box.classList.remove('is-auto'); };
+    if (!manual) box.classList.add('is-auto');
+    let tick = false;
+    const follow = () => { tick = false; if (manual || !box.offsetParent) return; const r = box.getBoundingClientRect(); const p = (innerHeight - r.top) / (innerHeight + r.height); box.scrollLeft = Math.max(0, Math.min(1, (p - 0.15) / 0.7)) * (box.scrollWidth - box.clientWidth) * 0.7; };
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(follow); } }, { passive: true });
+    box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) take(); }, { passive: true });
+    box.addEventListener('touchstart', take, { passive: true }); box.addEventListener('keydown', take);
+    let drag = null;   // arrastrar con el ratón
+    box.addEventListener('pointerdown', (e) => { take(); if (e.pointerType !== 'mouse' || e.button || e.target.closest('button')) return; drag = { x: e.clientX, l: box.scrollLeft }; box.setPointerCapture(e.pointerId); box.classList.add('is-drag'); });
+    box.addEventListener('pointermove', (e) => { if (drag) box.scrollLeft = drag.l - (e.clientX - drag.x); });
+    ['pointerup', 'pointercancel'].forEach((ev) => box.addEventListener(ev, () => { drag = null; box.classList.remove('is-drag'); }));
+    box.addEventListener('dragstart', (e) => e.preventDefault());
+    const step = (dir) => { take(); box.scrollBy({ left: dir * Math.max(260, box.clientWidth * 0.6), behavior: reduced ? 'auto' : 'smooth' }); };
+    $('#vivePrev').addEventListener('click', () => step(-1)); $('#viveNext').addEventListener('click', () => step(1));
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) players.forEach((p) => p.pause()); loops.forEach((l) => l.sync()); });
 
   /* ---------- Cierre de la página: la ventana se abre sobre el pueblo ---------- */
   function setupCta() {
@@ -172,7 +221,7 @@
     new IntersectionObserver((es, o) => es.forEach((x) => { if (x.isIntersecting) { c.classList.add('is-open'); o.disconnect(); } }), { threshold: 0.25 }).observe(c);
   }
 
-  buildMirilla(); hydrate(); buildVideos(); setupCta();
+  buildMirilla(); hydrate(); buildVideos(); buildDesfile(); setupCta();
   new MutationObserver(refresh).observe(root, { attributes: true, attributeFilter: ['lang'] });
   window.ENStory = { html, node, mount, manifestFig, manifestProgress, stopMedia, railFigs, railParallax, pauseAll: () => players.forEach((p) => p.pause()), refresh };
 })();

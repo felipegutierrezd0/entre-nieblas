@@ -8,7 +8,8 @@ window.EN_STORY en js/i18n.js. No amplía fotos: solo genera anchos menores o ig
 import json, os, sys
 from PIL import Image
 
-NAMES = ['feria', 'finca-rosada', 'fiambre', 'sendero-flores', 'artesano', 'camino-montana', 'reconocimiento', 'parapente', 'canon-cauca', 'iglesia-techos', 'pueblo-loma', 'iglesia-fachada']
+NAMES = ['feria', 'finca-rosada', 'fiambre', 'sendero-flores', 'artesano', 'camino-montana', 'reconocimiento', 'parapente', 'canon-cauca', 'iglesia-techos', 'pueblo-loma', 'iglesia-fachada',
+         'traje', 'yipao', 'tigre', 'penacho', 'catrinas', 'comparsa', 'cafe-historia', 'puesto-cafe', 'stand']
 src = sys.argv[1] if len(sys.argv) > 1 else '.'
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'img', 'story'); os.makedirs(out, exist_ok=True)
 info = {}

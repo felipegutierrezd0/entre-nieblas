@@ -1035,6 +1035,50 @@ main > section[data-view] { animation-duration: .3s; }
 .vwin__lang { margin: 8px 6px 0; font-size: .75rem; color: #6b6a52; }
 .vwin button:focus-visible, .vwin input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+/* Inicio: «Así se vive La Merced» — un desfile de ventanas a distinta altura */
+.vive { padding: clamp(50px, 8vw, 100px) 0 clamp(20px, 4vw, 50px); overflow: hidden; }
+.vive .rail-btns { align-self: flex-end; }
+.desfile { display: flex; align-items: flex-start; gap: clamp(20px, 2.6vw, 36px); overflow-x: auto; padding: 16px max(22px, calc((100vw - 1180px) / 2)) 56px; scroll-snap-type: x proximity; scrollbar-width: none; cursor: grab; overscroll-behavior-x: contain; }
+.desfile::-webkit-scrollbar { display: none; }
+.desfile.is-auto { scroll-snap-type: none; }
+.desfile.is-drag { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.desfile > .claro { flex: none; width: clamp(220px, 23vw, 300px); scroll-snap-align: center; }
+.desfile > .claro:nth-child(even) { margin-top: 56px; }
+.desfile > .claro:nth-child(3n) { width: clamp(200px, 19vw, 250px); }
+.desfile > .claro:not(.claro--loop) .claro__pane { aspect-ratio: 4 / 5 !important; }
+.desfile > .claro.claro--loop { width: clamp(240px, 26vw, 340px); margin-top: 0; }
+.claro--loop .claro__pane video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.loop__btn { position: absolute; right: 12px; bottom: 12px; z-index: 3; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(250, 246, 234, .92); color: var(--deep); display: grid; place-items: center; cursor: pointer; }
+.loop__btn svg { width: 20px; height: 20px; fill: currentColor; }
+.loop__btn:focus-visible, .desfile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Experiencias: el video de un recorrido, junto a su relato */
+.tour { display: grid; gap: clamp(26px, 5vw, 70px); margin-top: clamp(46px, 7vw, 90px); }
+.tour__txt h3 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); margin: 0 0 12px; }
+.tour__txt p { max-width: 44ch; margin: 0; }
+.tour__vids { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-content: start; }
+.tour__vids > .vwin { width: min(320px, 100%, calc((100svh - var(--header-h) - 150px) * 9 / 16)); min-width: min(250px, 100%); }
+@media (min-width: 900px) { .tour { grid-template-columns: 1fr 1fr; align-items: center; } }
+
+/* Comunidad: fiestas y tradiciones (fondo oscuro) */
+.fiestas { margin-top: clamp(46px, 7vw, 90px); }
+.fiestas__head { max-width: 62ch; margin-bottom: 30px; }
+.fiestas__head h3 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); margin: 0 0 10px; color: var(--paper); }
+.fiestas__row { display: flex; flex-wrap: wrap; gap: 34px; justify-content: center; align-items: flex-start; }
+.fiestas__row > * { flex: 0 1 300px; min-width: 0; }
+.fiestas__row .claro--fiesta .claro__pane { aspect-ratio: 4 / 5 !important; }
+.fiestas__row > .claro:nth-child(2) { margin-top: 56px; }
+.fiestas .tour__vids > .vwin { width: 100%; }
+.fiestas .vwin__lang { color: rgba(243, 238, 221, .75); }
+@media (max-width: 700px) { .fiestas__row > * { flex-basis: min(82vw, 320px); } .fiestas__row > .claro:nth-child(2) { margin-top: 0; } }
+
+/* Nosotros: banda final con la foto ancha y el reconocimiento */
+.about__band { display: grid; gap: 34px; margin-top: clamp(46px, 7vw, 96px); align-items: end; }
+.about__band > .claro { margin: 0; max-width: none; }
+.about__band > .claro--premio { width: min(72vw, 320px); justify-self: center; }
+@media (min-width: 900px) { .about__band { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); } .about__band > .claro--premio { width: 100%; } .about__band > .claro:only-child { grid-column: 1 / -1; max-width: 900px; justify-self: center; } }
+@media (min-width: 1020px) { .about__vrow { flex-wrap: wrap; } .about__vrow > .vwin:not(.vwin--land) { width: min(300px, calc(50% - 18px)); } }
+
 /* Sin movimiento: sin postigos ni respiración; la foto aparece con un fundido corto */
 @media (prefers-reduced-motion: reduce) {
   .claro__fog { display: none; }

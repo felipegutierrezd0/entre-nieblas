@@ -125,7 +125,7 @@
       <source media="(max-width: 700px)" srcset="assets/img/hero-m.avif" type="image/avif">
       <source media="(max-width: 700px)" srcset="assets/img/hero-m.webp" type="image/webp">
       <source srcset="assets/img/hero-1280.avif 1280w, assets/img/hero-1920.avif 1920w" sizes="100vw" type="image/avif">
-      <img src="assets/img/hero-1920.webp" srcset="assets/img/hero-1280.webp 1280w, assets/img/hero-1920.webp 1920w" sizes="100vw" alt="Bosque de montaña entre la niebla" data-i18n-attr="alt:hero.alt" width="1920" height="1009" fetchpriority="high" decoding="async">
+      <img src="assets/img/hero-1920.webp" srcset="assets/img/hero-1280.webp 1280w, assets/img/hero-1920.webp 1920w" sizes="100vw" alt="Techos del pueblo de La Merced y las torres de su templo, con la cordillera al fondo" data-i18n-attr="alt:hero.alt" width="1920" height="1009" fetchpriority="high" decoding="async">
     </picture>
   </div>
   <canvas class="hero__fog" id="fog" aria-hidden="true"></canvas>
@@ -154,6 +154,24 @@
   </div>
 </section>
 
+<!-- ASÍ SE VIVE: franja de fotos y videos en bucle -->
+<section class="vive" id="vive" data-view="home">
+  <div class="wrap">
+    <header class="head head--row reveal">
+      <div>
+        <p class="eyebrow" data-i18n="vive.eyebrow">Lo que se vive</p>
+        <h2 data-i18n="vive.title">Así se vive La Merced</h2>
+        <p class="head__sub" data-i18n="vive.sub">Desfiles, yipaos, trajes típicos y café. Desliza para recorrerlo.</p>
+      </div>
+      <div class="rail-btns">
+        <button type="button" id="vivePrev" aria-label="Fotos anteriores" data-i18n-attr="aria-label:vive.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" id="viveNext" aria-label="Más fotos" data-i18n-attr="aria-label:vive.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </header>
+  </div>
+  <div class="desfile" id="desfile" tabindex="0" role="region" aria-label="Así se vive La Merced" data-i18n-attr="aria-label:vive.title"></div>
+</section>
+
 <!-- ACCESOS A LAS SECCIONES -->
 <section class="tiles-sec" id="explorar" data-view="home">
   <div class="wrap">
@@ -165,7 +183,7 @@
     <div class="tiles reveal">
       <a class="tile tile--feat" href="#casao"><img src="assets/img/wide-b-1024.webp" srcset="assets/img/wide-b-640.webp 640w, assets/img/wide-b-1024.webp 1024w, assets/img/wide-b-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 62vw" alt="" width="1600" height="840" loading="lazy" decoding="async"><span class="tile__tag" data-i18n="tile.feat">Inmersión de 1 día</span><span class="tile__b"><b data-i18n="nav.route">La Ruta del Casao</b><small data-i18n="tile.casao">Parapente, Jeep, miradores, templo y café con casao.</small></span></a>
       <a class="tile" href="#experiencias"><img src="assets/img/c1-400.webp" srcset="assets/img/c1-160.webp 160w, assets/img/c1-400.webp 400w, assets/img/c1-756.webp 756w" sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 36vw" alt="" width="756" height="1009" loading="lazy" decoding="async"><span class="tile__b"><b data-i18n="nav.exp">Experiencias</b><small data-i18n="tile.exp">Medio día o día completo.</small></span></a>
-      <a class="tile" href="#inmersiones"><img src="assets/img/c6-400.webp" srcset="assets/img/c6-160.webp 160w, assets/img/c6-400.webp 400w, assets/img/c6-756.webp 756w" sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 36vw" alt="" width="756" height="1009" loading="lazy" decoding="async"><span class="tile__b"><b data-i18n="nav.imm">Inmersiones</b><small data-i18n="tile.imm">Viajes de varios días.</small></span></a>
+      <a class="tile" href="#inmersiones"><img src="assets/img/c3-400.webp" srcset="assets/img/c3-160.webp 160w, assets/img/c3-400.webp 400w, assets/img/c3-756.webp 756w" sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 36vw" alt="" width="756" height="1009" loading="lazy" decoding="async"><span class="tile__b"><b data-i18n="nav.imm">Inmersiones</b><small data-i18n="tile.imm">Viajes de varios días.</small></span></a>
     </div>
     <ul class="tiles2 reveal">
       <li><a href="#propuestas"><b data-i18n="nav.prop">Propuestas</b><small data-i18n="tile.prop">Un plan para cada grupo.</small><i aria-hidden="true">→</i></a></li>
@@ -208,6 +226,13 @@
     </div>
   </div>
   <p class="exp__tip wrap" data-i18n="exp.tip">Cada experiencia se puede adaptar a tu grupo.</p>
+  <div class="wrap tour" data-band="experiencias">
+    <div class="tour__txt reveal">
+      <h3 data-i18n="tour.title">Así es un recorrido</h3>
+      <p data-i18n="tour.text">En Jeep hasta Culiacán, fiambre en hoja de congo, artesanos y caminatas entre montañas.</p>
+    </div>
+    <div class="tour__vids" data-vids="experiencias"></div>
+  </div>
 </section>
 
 <!-- LA RUTA DEL CASAO -->
@@ -336,6 +361,17 @@
       </div>
       <ul class="checks reveal" id="commitList"></ul>
     </div>
+    <div class="fiestas" data-band="comunidad">
+      <header class="fiestas__head reveal">
+        <h3 data-i18n="fest.title">Fiestas y tradiciones</h3>
+        <p data-i18n="fest.text">La Merced celebra en la calle.</p>
+      </header>
+      <div class="fiestas__row">
+        <div class="tour__vids" data-vids="comunidad"></div>
+        <div data-slot="fiesta0" data-cls="claro--dark claro--fiesta claro--io" data-sizes="(max-width: 700px) 70vw, 340px"></div>
+        <div data-slot="fiesta1" data-cls="claro--dark claro--fiesta claro--io" data-sizes="(max-width: 700px) 70vw, 340px"></div>
+      </div>
+    </div>
     <ul class="stats reveal" id="stats" aria-label="Entre Nieblas en cifras" data-i18n-attr="aria-label:stats.label"></ul>
     <blockquote class="quote reveal"><p data-i18n="quote.text">Cada experiencia que diseñamos busca tejer lazos entre las personas, las montañas y las tradiciones.</p></blockquote>
     <h3 class="values-title reveal" data-i18n="about.values">Valores institucionales</h3>
@@ -364,7 +400,10 @@
         <div class="about__vrow" id="vidRow"></div>
       </div>
     </div>
-    <div data-slot="nosotros" data-cls="claro--wide" data-sizes="(max-width: 700px) 90vw, 880px"></div>
+    <div class="about__band">
+      <div data-slot="nosotros" data-cls="claro--wide" data-sizes="(max-width: 700px) 90vw, 880px"></div>
+      <div data-slot="nosotros2" data-cls="claro--premio" data-sizes="(max-width: 700px) 70vw, 300px"></div>
+    </div>
   </div>
 </section>
 

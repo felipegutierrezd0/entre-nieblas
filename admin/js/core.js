@@ -167,7 +167,7 @@
     const b = A.base[key]; const o = A.content[key];
     if (o === undefined) return A.clone(b);
     if (key === 'EN_T') return { es: Object.assign({}, b.es, o.es), en: Object.assign({}, b.en, o.en) };
-    if (key === 'EN_STORY') return { photos: Object.assign({}, A.clone(b.photos), A.clone(o.photos || {})), slots: Object.assign({}, b.slots, o.slots), videos: A.clone(o.videos || b.videos) };
+    if (key === 'EN_STORY') return { photos: Object.assign({}, A.clone(b.photos), A.clone(o.photos || {})), slots: Object.assign({}, b.slots, o.slots), videos: A.clone(o.videos || b.videos), strip: A.clone(o.strip || b.strip || []) };
     if (key === 'EN_CONFIG' || key === 'EN_ALT') return Object.assign({}, A.clone(b), A.clone(o));
     return A.clone(o);
   };
