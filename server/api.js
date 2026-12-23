@@ -1,11 +1,12 @@
 /* API del panel /admin y de la solicitud pública del formulario «Arma tu viaje». */
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
 const store = require('./store');
 const auth = require('./auth');
+const storage = require('./storage');
 
 const ROOT = path.join(__dirname, '..');
+const MAX_PHOTO = 4.4e6;   // Vercel no recibe cuerpos de más de 4,5 MB: el panel reduce la foto en el navegador antes de enviarla
 const CONTENT_KEYS = store.content.KEYS;
 const ARRAY_KEYS = new Set(['EN_PROPS']);
 const DOC_TYPES = Object.keys(store.PREFIX);
@@ -28,7 +29,8 @@ const fail = (res, code, msg) => send(res, code, { error: msg });
 function body(req, max) {
   return new Promise((resolve, reject) => {
     const chunks = []; let n = 0;
-    req.on('data', (c) => { n += c.length; if (n > max) { reject(Object.assign(new Error('too big'), { code: 413 })); req.destroy(); } else chunks.push(c); });
+    let over = false;
+    req.on('data', (c) => { n += c.length; if (over) return; if (n > max) { over = true; chunks.length = 0; reject(Object.assign(new Error('too big'), { code: 413 })); } else chunks.push(c); });   // se sigue leyendo (y descartando) para poder contestar el error
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
@@ -38,7 +40,6 @@ async function jsonBody(req, max) {
   try { const o = JSON.parse(b.toString() || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { throw Object.assign(new Error('bad json'), { code: 400 }); }
 }
 const str = (v, n) => String(v == null ? '' : v).slice(0, n || 500);
-const run = (cmd, args) => new Promise((ok, no) => execFile(cmd, args, { timeout: 30000 }, (e, out, err) => (e ? no(new Error(err || e.message)) : ok(out))));
 
 /* ---- contenido del sitio ---- */
 /* Fotos y videos del recorrido: todo lo que llega termina en el HTML del sitio, así que se valida cada campo */
@@ -98,7 +99,7 @@ async function inUse(name) {
 }
 
 /* ---- imágenes ---- */
-function imageList() {
+async function imageList() {
   const out = []; const seen = new Set();
   try {
     for (const f of fs.readdirSync(path.join(ROOT, 'assets', 'img'))) {
@@ -106,9 +107,7 @@ function imageList() {
       out.push({ path: m[1] + '.jpg', thumb: 'assets/img/' + m[1] + '-' + (m[1].startsWith('wide') ? 640 : 160) + '.webp', base: true });
     }
   } catch (e) { /* sin imágenes base */ }
-  try {
-    for (const f of fs.readdirSync(path.join(store.DATA, 'uploads')).sort().reverse()) if (/\.(webp|jpg|png)$/.test(f)) out.push({ path: 'uploads/' + f, thumb: 'assets/uploads/' + f });
-  } catch (e) { /* sin subidas */ }
+  for (const f of await storage.images()) out.push({ path: 'uploads/' + f, thumb: 'assets/uploads/' + f });
   return out;
 }
 function kind(b) {
@@ -117,33 +116,23 @@ function kind(b) {
   if (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') return 'webp';
   return '';
 }
-/* Video: se guarda tal cual (sin transcodificar), por flujo para no cargarlo entero en memoria */
-const VIDEO_MAX = 80e6;
-function uploadVideo(req, res, q) {
-  const len = +req.headers['content-length'] || 0; if (len > VIDEO_MAX) { req.resume(); return fail(res, 413, 'El video pesa más de 80 MB: comprímelo antes de subirlo.'); }
-  const slug = str(q.get('name') || 'video', 60).replace(/\.\w+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'video';
-  const name = slug + '-' + store.uid() + '.mp4'; const dst = path.join(store.DATA, 'uploads', name); const tmp = dst + '.part'; let n = 0; let bad = false;
-  const out = fs.createWriteStream(tmp);
-  req.on('data', (c) => { n += c.length; if (n > VIDEO_MAX) { bad = true; req.destroy(); out.destroy(); } });
-  req.pipe(out);
-  out.on('finish', () => {
-    if (bad) { try { fs.unlinkSync(tmp); } catch (e) { /* ya no existe */ } return fail(res, 413, 'El video pesa más de 80 MB: comprímelo antes de subirlo.'); }
-    const h = Buffer.alloc(12); const fd = fs.openSync(tmp, 'r'); fs.readSync(fd, h, 0, 12, 0); fs.closeSync(fd);
-    if (h.slice(4, 8).toString() !== 'ftyp') { fs.unlinkSync(tmp); return fail(res, 415, 'Solo se admiten videos MP4 (H.264).'); }
-    fs.renameSync(tmp, dst); send(res, 200, { path: 'assets/uploads/' + name });
-  });
-  out.on('error', () => { try { fs.unlinkSync(tmp); } catch (e) { /* nada */ } if (!res.headersSent) fail(res, 500, 'No se pudo guardar el video'); });
+const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const slugOf = (v, fallback) => str(v || fallback, 60).replace(/\.\w+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback;
+/* Video: el navegador lo sube directo a Supabase Storage con una dirección firmada (no pasa por el servidor); luego se verifica */
+async function videoTicket(res, q) {
+  const name = slugOf(q.get('name'), 'video') + '-' + store.uid() + '.mp4';
+  const t = await storage.signedUpload(name); send(res, 200, { name, url: t.url, token: t.token, path: 'assets/uploads/' + name });
+}
+async function videoDone(res, q) {
+  const name = str(q.get('name'), 120); if (!/^[a-z0-9-]+\.mp4$/.test(name)) return fail(res, 400, 'Nombre inválido');
+  const bad = await storage.verifyVideo(name);
+  if (bad) { if (bad.code !== 404) await storage.remove(name).catch(() => {}); return fail(res, bad.code, bad.error); }
+  send(res, 200, { path: 'assets/uploads/' + name });
 }
 async function upload(req, res, q) {
-  const b = await body(req, 12e6); const k = kind(b); if (!k) return fail(res, 415, 'Solo se admiten fotos JPG, PNG o WebP.');
-  const slug = str(q.get('name') || 'foto', 60).replace(/\.\w+$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'foto';
-  const name = slug + '-' + store.uid() + '.webp'; const dst = path.join(store.DATA, 'uploads', name); const tmp = dst + '.' + k;
-  fs.writeFileSync(tmp, b);
-  try { await run('python3', [path.join(ROOT, 'tools', 'img-upload.py'), tmp, dst, '1600']); fs.unlinkSync(tmp); }
-  catch (e) {
-    if (k === 'webp' && b.length <= 3e6) fs.renameSync(tmp, dst);   // sin Pillow: se acepta un WebP liviano tal cual
-    else { fs.unlinkSync(tmp); return fail(res, 500, 'No se pudo procesar la foto (instala Python 3 con Pillow o sube un WebP de menos de 3 MB).'); }
-  }
+  const b = await body(req, MAX_PHOTO); const k = kind(b); if (!k) return fail(res, 415, 'Solo se admiten fotos JPG, PNG o WebP.');
+  const name = slugOf(q.get('name'), 'foto') + '-' + store.uid() + '.' + k;
+  await storage.put(name, b, MIME[k]);
   send(res, 200, { path: 'uploads/' + name, thumb: 'assets/uploads/' + name });
 }
 
@@ -209,11 +198,12 @@ async function handle(req, res, url) {
       if (m === 'GET') return send(res, 200, Object.assign({}, COMPANY_DEFAULT, await store.company.get()));
       if (m === 'PUT') { const o = await jsonBody(req, 2e6); if (Array.isArray(o)) return fail(res, 400, 'Formato inválido'); return send(res, 200, await store.company.save(o)); }
     }
-    if (seg[0] === 'images' && m === 'GET') return send(res, 200, imageList());
-    if (seg[0] === 'upload-video' && m === 'POST') return uploadVideo(req, res, url.searchParams);
+    if (seg[0] === 'images' && m === 'GET') return send(res, 200, await imageList());
+    if (seg[0] === 'video-ticket' && m === 'POST') return await videoTicket(res, url.searchParams);
+    if (seg[0] === 'video-done' && m === 'POST') return await videoDone(res, url.searchParams);
     if (seg[0] === 'upload') {
       if (m === 'POST') return await upload(req, res, url.searchParams);
-      if (m === 'DELETE') { const f = path.basename(str(url.searchParams.get('path'), 200)); if (await inUse(f)) return fail(res, 409, 'La foto se está usando en el sitio: cámbiala antes en la sección donde aparece.'); try { fs.unlinkSync(path.join(store.DATA, 'uploads', f)); } catch (e) { /* ya no existe */ } return send(res, 200, { ok: true }); }
+      if (m === 'DELETE') { const f = path.basename(str(url.searchParams.get('path'), 200)); if (await inUse(f)) return fail(res, 409, 'La foto se está usando en el sitio: cámbiala antes en la sección donde aparece.'); await storage.remove(f); return send(res, 200, { ok: true }); }
     }
     if (seg[0] === 'backup' && m === 'GET') {
       const all = { exported: new Date().toISOString(), content: (await store.content.fresh()).over, company: await store.company.get(), counters: await store.counters() };
@@ -242,7 +232,7 @@ async function handle(req, res, url) {
     }
     return fail(res, 404, 'No encontrado');
   } catch (e) {
-    if (e.code === 413) return fail(res, 413, 'Archivo demasiado grande');
+    if (e.code === 413) return fail(res, 413, 'La foto es demasiado grande para enviarla (máximo 4 MB).');
     if (e.code === 400) return fail(res, 400, 'Formato inválido');
     if (/^2[23]/.test(e.pg || '')) { console.error('[Supabase]', m, p, e.pg, e.message); return fail(res, 400, 'Hay un dato que no es válido: revisa las fechas, los estados y los campos obligatorios.'); }   // reglas de la base
     console.error('[API]', m, p, e.pg || e.code || '', e.message);

@@ -140,9 +140,24 @@
 
   /* ---------- fotos ---------- */
   A.imgUrl = (f) => (f.startsWith('uploads/') ? '/assets/' + f : '/assets/img/' + f.replace(/\.\w+$/, '') + '-' + (f.startsWith('wide') ? 640 : 160) + '.webp');
+  /* La foto se reduce aquí (máx. 1600 px, WebP) antes de enviarla: el hosting no recibe cuerpos de más de 4,5 MB */
+  function shrink(file) {
+    return new Promise((ok) => {
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url); const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => ok(b && b.size < file.size || (b && file.size > 4e6) ? b : file), 'image/webp', 0.8);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ok(file); };
+      img.src = url;
+    });
+  }
   A.uploadFile = async function (file) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Solo fotos JPG, PNG o WebP');
-    const r = await fetch('/api/upload?name=' + encodeURIComponent(file.name), { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'admin' }, body: file });
+    const body = await shrink(file); if (body.size > 4.2e6) throw new Error('La foto es demasiado pesada: prueba con una más pequeña.');
+    const r = await fetch('/api/upload?name=' + encodeURIComponent(file.name), { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'admin' }, body });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'No se pudo subir la foto'); return d;
   };
   A.pickImage = function (current, done) {

@@ -1,12 +1,10 @@
 /* Datos del panel en Supabase. Traduce entre las tablas (snake_case) y los objetos que usa /admin (camelCase).
- * Las fotos y videos subidos siguen en disco: data/uploads/. */
-const fs = require('fs');
+ * Las fotos y videos subidos van a Supabase Storage (server/storage.js). */
 const path = require('path');
 const crypto = require('crypto');
 const { db, q } = require('./db');
 
 const DATA = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
-fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true });
 const uid = () => crypto.randomBytes(6).toString('hex');
 
 const s = (v) => (v == null ? '' : String(v));

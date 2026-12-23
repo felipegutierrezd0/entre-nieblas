@@ -40,13 +40,21 @@
       };
     });
   }
-  function uploadVideo(file, onProgress) {
-    return new Promise((res, rej) => {
-      const x = new XMLHttpRequest(); x.open('POST', '/api/upload-video?name=' + encodeURIComponent(file.name)); x.setRequestHeader('X-Requested-With', 'admin');
+  /* El video va directo del navegador a Supabase Storage con una dirección firmada (el hosting no deja pasar archivos grandes) */
+  async function call(path) {
+    const r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'admin' } });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'No se pudo subir el video'); return d;
+  }
+  async function uploadVideo(file, onProgress) {
+    const t = await call('/api/video-ticket?name=' + encodeURIComponent(file.name));
+    await new Promise((res, rej) => {
+      const fd = new FormData(); fd.append('cacheControl', '31536000'); fd.append('', file);
+      const x = new XMLHttpRequest(); x.open('PUT', t.url); x.setRequestHeader('x-upsert', 'false');
       x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-      x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch (e) { /* sin cuerpo */ } x.status === 200 ? res(d) : rej(new Error(d.error || 'No se pudo subir el video')); };
-      x.onerror = () => rej(new Error('Se cortó la conexión al subir el video')); x.send(file);
+      x.onload = () => { if (x.status >= 200 && x.status < 300) return res(); let m = ''; try { m = JSON.parse(x.responseText).message || ''; } catch (e) { /* sin cuerpo */ } rej(new Error(x.status === 413 || /exceed|size/i.test(m) ? 'El video es más pesado de lo que permite el almacenamiento: comprímelo antes de subirlo.' : (m || 'No se pudo subir el video'))); };
+      x.onerror = () => rej(new Error('Se cortó la conexión al subir el video')); x.send(fd);
     });
+    return call('/api/video-done?name=' + encodeURIComponent(t.name));
   }
 
   A.pages['contenido/medios'] = (main) => {

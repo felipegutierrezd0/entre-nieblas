@@ -27,24 +27,25 @@ node serve.js 4173      # abrir http://127.0.0.1:4173
 
 ## Panel de administración (`/admin`)
 
-`node serve.js` también sirve el panel y su API: **http://127.0.0.1:4173/admin/**. Es la parte con servidor del proyecto
-(Node + Supabase), así que necesita un hosting que ejecute Node (VPS, Render, Railway…); en un hosting solo estático
-el sitio público funciona igual, pero el panel no.
+`node serve.js` sirve el panel y su API en local: **http://127.0.0.1:4173/admin/**. En **Vercel** funciona igual: `api/handler.js` es una
+función que atiende `/api/*` y el contenido dinámico (`/js/i18n.js`, `/js/content.js`); el resto es estático (ver `vercel.json`).
+Variables del proyecto en Vercel (Settings → Environment Variables, Production): `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `TRUST_PROXY=1`.
 
 - **Primer ingreso:** abre `/admin/` desde el mismo computador donde corre el servidor y crea el usuario y la contraseña
   (o, en cualquier servidor: `node tools/admin-user.js tu-correo`). Contraseña con scrypt, sesión de 7 días en cookie firmada,
   máximo 8 intentos fallidos por IP cada 15 min. Detrás de un proxy HTTPS define `TRUST_PROXY=1`.
 - **Contenido del sitio:** portada y fotos, Ruta del Casao, propuestas, comunidad y valores,
   contacto y redes, preguntas frecuentes y «Todos los textos» (ES/EN). Al guardar, el cambio se ve de inmediato en el sitio;
-  «Restaurar original» vuelve a lo de `js/i18n.js`. Las fotos subidas se reducen a WebP (usa `python3` + Pillow).
+  «Restaurar original» vuelve a lo de `js/i18n.js`. Las fotos subidas se reducen a WebP en el navegador.
 - **Gestión:** resumen, solicitudes (llegan desde «Arma tu viaje»), clientes y los cuatro documentos —cotización (COT),
   cuenta de cobro (CC), cuenta de pago (CP) e itinerario (IT)— con consecutivo automático, estados, valor en letras,
   idioma ES/EN, conversión (cotización → cuenta de cobro / itinerario) y **PDF** con «PDF / Imprimir» (en el diálogo de
   impresión elige «Guardar como PDF», tamaño A4 y desactiva «Encabezados y pies de página»).
 - **Datos de la empresa** (NIT, RNT, régimen, cuentas bancarias, firma, condiciones): se llenan una sola vez en
   *Configuración → Datos de la empresa*; no hay datos legales inventados.
-- **Dónde se guarda todo:** los datos, en Supabase; las fotos y videos subidos, en `data/uploads/` (fuera de git; `DATA_DIR=/ruta` la cambia).
-  El hosting necesita disco persistente para esa carpeta. *Cuenta y respaldo → Descargar respaldo* baja los datos en JSON.
+- **Dónde se guarda todo:** los datos, en Supabase (base de datos); las fotos y videos subidos, en Supabase Storage (bucket público `uploads`,
+  se crea solo). Las fotos se reducen en el navegador (máx. 1600 px, WebP) y los videos MP4 suben directo a Storage con una dirección firmada,
+  porque Vercel no recibe cuerpos de más de 4,5 MB. El plan gratis de Supabase limita cada archivo a 50 MB. *Cuenta y respaldo → Descargar respaldo* baja los datos en JSON.
 - `tools/prerender.mjs` incluye los cambios del panel (leídos de Supabase) al generar `dist/`; vuelve a correrlo si necesitas
   refrescar el HTML para buscadores. `/admin/` y `/api/` quedan fuera de `robots.txt`.
 
