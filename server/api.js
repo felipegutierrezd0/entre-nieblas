@@ -82,9 +82,23 @@ function validContent(o) {
 }
 const js = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 /* Contenido original (site_content.base): reemplaza a js/i18n.js. Devuelve null si la base aún no está sembrada. */
+/* Textos nuevos del repositorio que la base aún no tiene (por ejemplo, tras un despliegue sin `npm run db:seed`): se completan aquí, sin pisar lo ya guardado */
+let repoBase = null;
+function repo() {
+  if (!repoBase) { const ctx = { window: {} }; require('vm').createContext(ctx); require('vm').runInContext(fs.readFileSync(path.join(ROOT, 'js', 'i18n.js'), 'utf8'), ctx); repoBase = JSON.parse(JSON.stringify(ctx.window)); }
+  return repoBase;
+}
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+function fill(db, src) {
+  if (!isObj(db) || !isObj(src)) return db;
+  const out = Object.assign({}, db);
+  for (const k of Object.keys(src)) out[k] = k in out ? fill(out[k], src[k]) : src[k];
+  return out;
+}
 async function baseJs() {
   const c = await store.content.cached(); if (!c.complete) return null;
-  return '/* Contenido servido desde Supabase (site_content) */\n' + CONTENT_KEYS.map((k) => 'window.' + k + ' = ' + js(c.base[k]) + ';\n').join('');
+  let r = {}; try { r = repo(); } catch (e) { console.error('[Contenido] No se pudo leer js/i18n.js:', e.message); }
+  return '/* Contenido servido desde Supabase (site_content) */\n' + CONTENT_KEYS.map((k) => 'window.' + k + ' = ' + js(k === 'EN_T' ? fill(c.base[k], r[k]) : c.base[k]) + ';\n').join('');
 }
 /* Cambios hechos desde /admin (site_content.override): reemplaza a js/content.js */
 async function contentJs() {
