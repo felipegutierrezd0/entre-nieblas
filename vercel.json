@@ -1,0 +1,9 @@
+{
+  "installCommand": "echo sin dependencias en el sitio estatico",
+  "buildCommand": "echo sitio estatico",
+  "routes": [
+    { "src": "/(server|tools|supabase|node_modules|data)(/.*)?", "status": 404 },
+    { "src": "/(package\\.json|package-lock\\.json|serve\\.js|vercel\\.json)", "status": 404 },
+    { "handle": "filesystem" }
+  ]
+}
