@@ -186,11 +186,12 @@
         <dt>${t('res.when')}</dt><dd>${dateText(f)}${edit(3)}</dd>
         <dt>${t('res.contact')}</dt><dd></dd></dl>
       <label class="msg__l" for="resMsg">${t('res.msg')}</label><textarea id="resMsg" rows="6"></textarea>
-      <div class="result__actions"><button type="button" class="btn btn--accent" id="resSend">${t('res.send')}</button><button type="button" class="btn" id="resCopy">${t('res.copy')}</button><button type="button" class="btn btn--text" id="resBack">${t('wiz.back')}</button></div>
+      <div class="result__actions"><button type="button" class="btn btn--accent" id="resSend">${t('res.send')}</button><button type="button" class="btn" id="resPay">${t('res.pay')}</button><button type="button" class="btn" id="resCopy">${t('res.copy')}</button><button type="button" class="btn btn--text" id="resBack">${t('wiz.back')}</button></div>
       <div class="result__demo" id="resDemo" hidden></div>`;
     const dd = $$('.summary dd', r)[3]; dd.textContent = `${f.name.value.trim()} · ${f.contact.value.trim()}`; dd.insertAdjacentHTML('beforeend', edit(3));
     const box = $('#resMsg'); box.value = buildMessage();
     const copy = (txt) => (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject());
+    $('#resPay').addEventListener('click', () => $('#pay').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }));
     $('#resSend').addEventListener('click', () => {
       const txt = box.value.trim();
       sendRequest(f, txt);
@@ -268,6 +269,8 @@
     const soc = Object.keys(NAMES).filter((k) => CFG.social && CFG.social[k]);
     const sl = $('#social'); sl.hidden = !soc.length;
     sl.innerHTML = soc.map((k) => `<li><a href="${CFG.social[k]}" target="_blank" rel="noopener">${NAMES[k]}<i aria-hidden="true"> ↗</i></a></li>`).join('');
+    const pw = $('#payWa'); if (pw) { if (CFG.whatsapp) { pw.href = waUrl(t('pay.msg')); pw.target = '_blank'; pw.rel = 'noopener'; } else { pw.hidden = true; } }
+    const pc = $('#payCopy'); if (pc && !pc.dataset.on) { pc.dataset.on = '1'; pc.addEventListener('click', () => { const k = $('#payKey').textContent.trim(); (navigator.clipboard ? navigator.clipboard.writeText(k) : Promise.reject()).catch(() => {}); pc.textContent = t('pay.copied'); setTimeout(() => { pc.textContent = t('pay.copy'); }, 1800); }); }
     const num = $('#ctaNum'); if (num && CFG.whatsapp) { num.hidden = false; num.textContent = 'WhatsApp +' + CFG.whatsapp; }
   }
 
