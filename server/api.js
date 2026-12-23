@@ -6,7 +6,7 @@ const store = require('./store');
 const auth = require('./auth');
 
 const ROOT = path.join(__dirname, '..');
-const CONTENT_KEYS = ['EN_T', 'EN_CONFIG', 'EN_ALT', 'EN_CASAO', 'EN_PROPS', 'EN_COMMIT', 'EN_VALUES', 'EN_FAQ', 'EN_STORY'];
+const CONTENT_KEYS = store.content.KEYS;
 const ARRAY_KEYS = new Set(['EN_PROPS']);
 const DOC_TYPES = Object.keys(store.PREFIX);
 
@@ -79,10 +79,22 @@ function validContent(o) {
   }
   return '';
 }
-function contentJs() {
-  const apply = require('../js/content-apply.js'); const c = store.read('content', null);
-  if (!c || !Object.keys(c).length) return '/* Sin cambios del panel */\n';
-  return '(' + apply.toString() + ')(window,' + JSON.stringify(c).replace(/</g, '\\u003c') + ');\n';
+const js = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+/* Contenido original (site_content.base): reemplaza a js/i18n.js. Devuelve null si la base aún no está sembrada. */
+async function baseJs() {
+  const c = await store.content.cached(); if (!c.complete) return null;
+  return '/* Contenido servido desde Supabase (site_content) */\n' + CONTENT_KEYS.map((k) => 'window.' + k + ' = ' + js(c.base[k]) + ';\n').join('');
+}
+/* Cambios hechos desde /admin (site_content.override): reemplaza a js/content.js */
+async function contentJs() {
+  const apply = require('../js/content-apply.js'); const c = (await store.content.cached()).over;
+  if (!Object.keys(c).length) return '/* Sin cambios del panel */\n';
+  return '(' + apply.toString() + ')(window,' + js(c) + ');\n';
+}
+/* ¿El sitio está usando este archivo subido? */
+async function inUse(name) {
+  const c = await store.content.fresh(); const w = {}; CONTENT_KEYS.forEach((k) => { w[k] = c.base[k] || {}; }); require('../js/content-apply.js')(w, c.over);
+  const text = JSON.stringify(w); return text.includes('uploads/' + name + '"');
 }
 
 /* ---- imágenes ---- */
@@ -138,15 +150,17 @@ async function upload(req, res, q) {
 /* ---- registros ---- */
 const DOC_STATUS = { cotizacion: ['borrador', 'enviada', 'aceptada', 'rechazada'], cobro: ['borrador', 'enviada', 'pagada', 'anulada'], pago: ['borrador', 'programado', 'pagado', 'anulado'], itinerario: ['borrador', 'confirmado', 'realizado', 'cancelado'] };
 function cleanDoc(d, old) {
+  if (old) d.type = old.type;   // el tipo y el número no cambian: el número lo asigna y lo protege la base de datos
   if (!DOC_TYPES.includes(d.type)) return 'Tipo de documento inválido';
   if (JSON.stringify(d).length > 3e5) return 'Documento demasiado grande';
   if (!DOC_STATUS[d.type].includes(d.status)) d.status = 'borrador';
-  if (old) { d.number = old.number; d.type = old.type; } else d.number = store.nextNumber(d.type);
   return '';
 }
+/* Una fecha mal escrita no debe hacer perder la solicitud: se guarda sin fecha */
+const isoDate = (v) => { const t = str(v, 10); const d = new Date(t + 'T00:00:00Z'); return /^\d{4}-\d{2}-\d{2}$/.test(t) && !isNaN(d) && d.toISOString().slice(0, 10) === t ? t : ''; };
 function cleanRequest(o) {
-  return { name: str(o.name, 120), contact: str(o.contact, 120), date: str(o.date, 20), people: Math.max(0, Math.min(500, +o.people || 0)), who: str(o.who, 30), days: str(o.days, 10),
-    mood: Array.isArray(o.mood) ? o.mood.slice(0, 8).map((x) => str(x, 20)) : [], notes: str(o.notes, 1000), text: str(o.text, 2000), trip: Array.isArray(o.trip) ? o.trip.slice(0, 20).map((x) => str(x, 30)) : [], lang: o.lang === 'en' ? 'en' : 'es', status: 'nueva' };
+  return { name: str(o.name, 120), contact: str(o.contact, 120), date: isoDate(o.date), people: Math.max(0, Math.min(500, Math.round(+o.people) || 0)), who: str(o.who, 30), days: str(o.days, 10),
+    mood: Array.isArray(o.mood) ? o.mood.slice(0, 8).map((x) => str(x, 20)) : [], notes: str(o.notes, 1000), text: str(o.text, 2000), trip: Array.isArray(o.trip) ? o.trip.slice(0, 20).map((x) => str(x, 30)).filter(Boolean) : [], lang: o.lang === 'en' ? 'en' : 'es', status: 'nueva' };
 }
 
 async function handle(req, res, url) {
@@ -156,79 +170,85 @@ async function handle(req, res, url) {
     if (m === 'POST' && seg[0] === 'requests' && !seg[1]) {
       if (!auth.limit('req:' + auth.ip(req), 10, 36e5)) return fail(res, 429, 'Demasiadas solicitudes');
       const o = await jsonBody(req, 2e4); if (o.website) return send(res, 200, { ok: true });   // trampa para bots
-      const r = cleanRequest(o); if (!r.name || !r.contact) return fail(res, 400, 'Faltan datos');
-      store.col.add('requests', r); return send(res, 200, { ok: true });
+      const r = cleanRequest(o); if (!r.name.trim() || !r.contact.trim()) return fail(res, 400, 'Faltan datos');
+      await store.col.add('requests', r); return send(res, 200, { ok: true });
     }
-    if (m === 'GET' && seg[0] === 'session') return send(res, 200, { authed: !!auth.readToken(req), setup: !auth.hasAdmin(), canSetup: auth.isLocal(req) });
+    if (m === 'GET' && seg[0] === 'session') return send(res, 200, { authed: !!(await auth.readToken(req)), setup: !(await auth.hasAdmin()), canSetup: auth.isLocal(req) });
     if (m !== 'GET' && req.headers['x-requested-with'] !== 'admin') return fail(res, 403, 'Solicitud no permitida');
     if (m === 'POST' && seg[0] === 'setup') {
-      if (auth.hasAdmin()) return fail(res, 409, 'Ya existe una cuenta');
+      if (await auth.hasAdmin()) return fail(res, 409, 'Ya existe una cuenta');
       if (!auth.isLocal(req)) return fail(res, 403, 'La cuenta inicial solo se crea desde el computador donde corre el servidor (o con: node tools/admin-user.js)');
       const o = await jsonBody(req, 1e4); const u = str(o.user, 60).trim(); const pw = String(o.password || '');
       if (u.length < 3) return fail(res, 400, 'El usuario necesita al menos 3 caracteres'); if (pw.length < 8) return fail(res, 400, 'La contraseña necesita al menos 8 caracteres');
-      auth.setCredentials(u, pw); return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(auth.makeToken(), req) });
+      await auth.setCredentials(u, pw); return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(await auth.makeToken(), req) });
     }
     if (m === 'POST' && seg[0] === 'login') {
       const key = 'login:' + auth.ip(req);
       if (auth.blocked(key, 8, 9e5)) return fail(res, 429, 'Demasiados intentos. Espera unos minutos.');
       const o = await jsonBody(req, 1e4);
-      if (!auth.hasAdmin() || !auth.check(str(o.user, 60), str(o.password, 200))) { auth.fail(key); return fail(res, 401, 'Usuario o contraseña incorrectos'); }
+      if (!(await auth.check(str(o.user, 60), str(o.password, 200)))) { auth.fail(key); return fail(res, 401, 'Usuario o contraseña incorrectos'); }
       auth.clear(key);
-      return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(auth.makeToken(), req) });
+      return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(await auth.makeToken(), req) });
     }
     if (m === 'POST' && seg[0] === 'logout') return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie('', req, true) });
 
     /* --- todo lo demás exige sesión --- */
-    if (!auth.readToken(req)) return fail(res, 401, 'Sesión no iniciada');
+    if (!(await auth.readToken(req))) return fail(res, 401, 'Sesión no iniciada');
 
     if (m === 'POST' && seg[0] === 'password') {
-      const o = await jsonBody(req, 1e4); const a = auth.load();
-      if (!auth.check(a.user, str(o.current, 200))) return fail(res, 400, 'La contraseña actual no coincide');
+      const o = await jsonBody(req, 1e4); const a = await auth.load();
+      if (!(await auth.check(a.user, str(o.current, 200)))) return fail(res, 400, 'La contraseña actual no coincide');
       if (String(o.next || '').length < 8) return fail(res, 400, 'La nueva contraseña necesita al menos 8 caracteres');
-      auth.setCredentials(a.user, String(o.next)); return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(auth.makeToken(), req) });
+      await auth.setCredentials(a.user, String(o.next)); return send(res, 200, { ok: true }, { 'Set-Cookie': auth.cookie(await auth.makeToken(), req) });
     }
     if (seg[0] === 'content' && !seg[1]) {
-      if (m === 'GET') return send(res, 200, store.read('content', {}));
-      if (m === 'PUT') { const o = await jsonBody(req, 3e6); const e = validContent(o); if (e) return fail(res, 400, e); store.write('content', o); return send(res, 200, { ok: true }); }
+      if (m === 'GET') return send(res, 200, (await store.content.fresh()).over);
+      if (m === 'PUT') { const o = await jsonBody(req, 3e6); const e = validContent(o); if (e) return fail(res, 400, e); await store.content.save(o); return send(res, 200, { ok: true }); }
     }
     if (seg[0] === 'company' && !seg[1]) {
-      if (m === 'GET') return send(res, 200, Object.assign({}, COMPANY_DEFAULT, store.read('company', {})));
-      if (m === 'PUT') { const o = await jsonBody(req, 2e6); store.write('company', o); return send(res, 200, o); }
+      if (m === 'GET') return send(res, 200, Object.assign({}, COMPANY_DEFAULT, await store.company.get()));
+      if (m === 'PUT') { const o = await jsonBody(req, 2e6); if (Array.isArray(o)) return fail(res, 400, 'Formato inválido'); return send(res, 200, await store.company.save(o)); }
     }
     if (seg[0] === 'images' && m === 'GET') return send(res, 200, imageList());
     if (seg[0] === 'upload-video' && m === 'POST') return uploadVideo(req, res, url.searchParams);
     if (seg[0] === 'upload') {
       if (m === 'POST') return await upload(req, res, url.searchParams);
-      if (m === 'DELETE') { const f = path.basename(str(url.searchParams.get('path'), 200)); try { fs.unlinkSync(path.join(store.DATA, 'uploads', f)); } catch (e) { /* ya no existe */ } return send(res, 200, { ok: true }); }
+      if (m === 'DELETE') { const f = path.basename(str(url.searchParams.get('path'), 200)); if (await inUse(f)) return fail(res, 409, 'La foto se está usando en el sitio: cámbiala antes en la sección donde aparece.'); try { fs.unlinkSync(path.join(store.DATA, 'uploads', f)); } catch (e) { /* ya no existe */ } return send(res, 200, { ok: true }); }
     }
     if (seg[0] === 'backup' && m === 'GET') {
-      const all = { exported: new Date().toISOString(), content: store.read('content', {}), company: store.read('company', {}), counters: store.read('counters', {}) };
-      for (const c of store.COLS) all[c] = store.read(c, []);
+      const all = { exported: new Date().toISOString(), content: (await store.content.fresh()).over, company: await store.company.get(), counters: await store.counters() };
+      for (const c of store.COLS) all[c] = await store.col.all(c);
       return send(res, 200, all, { 'Content-Disposition': 'attachment; filename="entre-nieblas-respaldo-' + new Date().toISOString().slice(0, 10) + '.json"' });
     }
     if (store.COLS.has(seg[0])) {
       const c = seg[0]; const id = seg[1];
-      if (!id && m === 'GET') return send(res, 200, store.col.all(c));
-      if (id && m === 'GET') { const r = store.col.get(c, id); return r ? send(res, 200, r) : fail(res, 404, 'No existe'); }
+      if (!id && m === 'GET') return send(res, 200, await store.col.all(c));
+      if (id && m === 'GET') { const r = await store.col.get(c, id); return r ? send(res, 200, r) : fail(res, 404, 'No existe'); }
       if (!id && m === 'POST') {
         const o = await jsonBody(req, 4e5);
         if (c === 'docs') { const e = cleanDoc(o, null); if (e) return fail(res, 400, e); }
-        return send(res, 200, store.col.add(c, o));
+        return send(res, 200, await store.col.add(c, o));
       }
       if (id && m === 'PUT') {
-        const old = store.col.get(c, id); if (!old) return fail(res, 404, 'No existe');
+        const old = await store.col.get(c, id); if (!old) return fail(res, 404, 'No existe');
         const o = await jsonBody(req, 4e5);
         if (c === 'docs') { const e = cleanDoc(o, old); if (e) return fail(res, 400, e); }
-        return send(res, 200, store.col.put(c, id, o));
+        const r = await store.col.put(c, id, o); return r ? send(res, 200, r) : fail(res, 404, 'No existe');
       }
       if (id && m === 'DELETE') {
-        const old = store.col.get(c, id); if (!old) return fail(res, 404, 'No existe');
-        if (c === 'docs' && old.status !== 'borrador') return fail(res, 409, 'Solo se eliminan borradores; los demás documentos se anulan para conservar el consecutivo.');
-        store.col.del(c, id); return send(res, 200, { ok: true });
+        if (await store.col.del(c, id, c === 'docs' ? { status: 'borrador' } : null)) return send(res, 200, { ok: true });
+        return c === 'docs' && (await store.col.get(c, id)) ? fail(res, 409, 'Solo se eliminan borradores; los demás documentos se anulan para conservar el consecutivo.') : fail(res, 404, 'No existe');
       }
     }
     return fail(res, 404, 'No encontrado');
-  } catch (e) { return fail(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, e.code === 413 ? 'Archivo demasiado grande' : e.code === 400 ? 'Formato inválido' : 'Error del servidor'); }
+  } catch (e) {
+    if (e.code === 413) return fail(res, 413, 'Archivo demasiado grande');
+    if (e.code === 400) return fail(res, 400, 'Formato inválido');
+    if (/^2[23]/.test(e.pg || '')) { console.error('[Supabase]', m, p, e.pg, e.message); return fail(res, 400, 'Hay un dato que no es válido: revisa las fechas, los estados y los campos obligatorios.'); }   // reglas de la base
+    console.error('[API]', m, p, e.pg || e.code || '', e.message);
+    if (e.code === 'NO_DB') return fail(res, 503, 'La base de datos no está configurada en el servidor (archivo .env).');
+    return e.pg !== undefined ? fail(res, 503, 'No se pudo conectar con la base de datos. Intenta de nuevo en un momento.') : fail(res, 500, 'Error del servidor');
+  }
 }
 
-module.exports = { handle, contentJs };
+module.exports = { handle, baseJs, contentJs };

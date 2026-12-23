@@ -15,7 +15,7 @@
     A.dirty = false;
     const setup = session.setup;
     app.innerHTML = `<main class="login"><form class="login__card" id="lf" novalidate><img src="/assets/logo-mark.png" alt="" width="56"><h1>Entre Nieblas</h1><p class="login__s">${setup ? 'Crea la cuenta de administración' : 'Panel de administración'}</p>
-      ${setup && !session.canSetup ? `<p class="msg">Para crear la cuenta, abre esta página desde el computador donde corre el servidor, o ejecuta en su terminal:<br><code>node tools/admin-user.js tu-usuario</code></p>` : `<div class="f"><label for="lu">Usuario</label><input id="lu" autocomplete="username" required autofocus></div><div class="f"><label for="lp">Contraseña${setup ? ' (mínimo 8 caracteres)' : ''}</label><input id="lp" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required></div>${setup ? '<div class="f"><label for="lp2">Repite la contraseña</label><input id="lp2" type="password" autocomplete="new-password" required></div>' : ''}<p class="msg msg--err" id="lm" role="alert" ${msg ? '' : 'hidden'}>${E(msg || '')}</p><button class="btn btn--primary btn--block">${setup ? 'Crear cuenta y entrar' : 'Entrar'}</button>`}
+      ${setup && !session.canSetup ? `<p class="msg">Para crear la cuenta, abre esta página desde el computador donde corre el servidor, o ejecuta en su terminal:<br><code>node tools/admin-user.js tu-usuario</code></p>` : `<div class="f"><label for="lu">Correo o usuario</label><input id="lu" autocomplete="username" required autofocus></div><div class="f"><label for="lp">Contraseña${setup ? ' (mínimo 8 caracteres)' : ''}</label><input id="lp" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required></div>${setup ? '<div class="f"><label for="lp2">Repite la contraseña</label><input id="lp2" type="password" autocomplete="new-password" required></div>' : ''}<p class="msg msg--err" id="lm" role="alert" ${msg ? '' : 'hidden'}>${E(msg || '')}</p><button class="btn btn--primary btn--block">${setup ? 'Crear cuenta y entrar' : 'Entrar'}</button>`}
       <a class="login__back" href="/">← Volver al sitio</a></form></main>`;
     const f = A.$('#lf'); if (!A.$('#lu')) return;
     f.addEventListener('submit', async (e) => {
@@ -65,9 +65,9 @@
   window.addEventListener('beforeunload', (e) => { if (A.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   async function boot() {
-    let s; try { s = await A.api('GET', 'session'); } catch (e) { app.innerHTML = '<main class="login"><div class="login__card"><h1>Sin conexión con el servidor</h1><p class="msg">El panel necesita el servidor de Entre Nieblas (<code>node serve.js</code>). No funciona desde un hosting estático.</p></div></main>'; return; }
+    let s; try { s = await A.api('GET', 'session'); } catch (e) { if (e.status) { app.innerHTML = `<main class="login"><div class="login__card"><h1>El panel no está disponible</h1><p class="msg">${E(e.message)}</p></div></main>`; return; } app.innerHTML = '<main class="login"><div class="login__card"><h1>Sin conexión con el servidor</h1><p class="msg">El panel necesita el servidor de Entre Nieblas (<code>node serve.js</code>). No funciona desde un hosting estático.</p></div></main>'; return; }
     if (!s.authed) return loginScreen(s);
-    A.snapshotBase(); A.co = null; await Promise.all([A.loadContent(), A.getCompany()]);
+    A.snapshotBase(); A.co = null; try { await Promise.all([A.loadContent(), A.getCompany()]); } catch (e) { if (e.status !== 401) app.innerHTML = `<main class="login"><div class="login__card"><h1>No se pudo cargar el panel</h1><p class="msg">${E(e.message)}</p></div></main>`; return; }
     shell(); A.lastHash = location.hash; A.render();
   }
   boot();

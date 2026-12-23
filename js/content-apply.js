@@ -1,4 +1,4 @@
-/* Aplica sobre js/i18n.js los cambios guardados desde el panel /admin (data/content.json).
+/* Aplica sobre js/i18n.js los cambios guardados desde el panel /admin (Supabase, site_content.override).
  * Lo usan: el servidor (genera js/content.js), tools/prerender.mjs y el propio panel. */
 (function (root) {
   function apply(w, o) {

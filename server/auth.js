@@ -5,27 +5,27 @@ const store = require('./store');
 const DAYS = 7;
 const hash = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
 const eq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-const load = () => store.read('auth', null);
-const hasAdmin = () => !!load();
+const load = () => store.admin.get();
+const hasAdmin = async () => !!(await load());
 
-function setCredentials(user, password) {
+async function setCredentials(user, password) {
   const salt = crypto.randomBytes(16).toString('hex');
   // El secreto de las sesiones se renueva al cambiar la contraseña: cierra las sesiones abiertas.
-  store.write('auth', { user, salt, hash: hash(password, salt), secret: crypto.randomBytes(32).toString('hex') });
+  await store.admin.save({ user, salt, hash: hash(password, salt), secret: crypto.randomBytes(32).toString('hex') });
 }
-function check(user, password) {
-  const a = load(); if (!a) return false;
+async function check(user, password) {
+  const a = await load(); if (!a) return false;
   const ok = eq(hash(String(password), a.salt), a.hash);
   return eq(String(user).toLowerCase(), a.user.toLowerCase()) && ok;
 }
 const sign = (payload, secret) => crypto.createHmac('sha256', secret).update(payload).digest('base64url');
-function makeToken() {
-  const a = load(); const payload = Buffer.from(JSON.stringify({ u: a.user, exp: Date.now() + DAYS * 864e5 })).toString('base64url');
+async function makeToken() {
+  const a = await load(); const payload = Buffer.from(JSON.stringify({ u: a.user, exp: Date.now() + DAYS * 864e5 })).toString('base64url');
   return payload + '.' + sign(payload, a.secret);
 }
-function readToken(req) {
-  const a = load(); if (!a) return null;
+async function readToken(req) {
   const m = /(?:^|;\s*)en_admin=([^;]+)/.exec(req.headers.cookie || ''); if (!m) return null;
+  const a = await load(); if (!a) return null;
   const [payload, sig] = m[1].split('.'); if (!payload || !sig || !eq(sig, sign(payload, a.secret))) return null;
   try { const d = JSON.parse(Buffer.from(payload, 'base64url').toString()); return d.exp > Date.now() ? d : null; } catch (e) { return null; }
 }

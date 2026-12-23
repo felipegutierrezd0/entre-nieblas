@@ -189,7 +189,7 @@
   /* ================= Fotos ================= */
   A.pages['contenido/fotos'] = async (main) => {
     main.innerHTML = A.pageHead('Fotos', 'Las fotos del sitio y su descripción (la usan los lectores de pantalla y los buscadores). Las fotos subidas se reducen y se convierten a WebP.', `<label class="btn btn--primary">Subir foto<input type="file" accept="image/jpeg,image/png,image/webp" hidden id="upl"></label>`) + '<div class="gallery" id="gal">Cargando…</div>';
-    const used = () => { const s = JSON.stringify([A.effective('EN_CASAO'), A.effective('EN_CONFIG').hero || '']); return (p) => s.includes('"' + p + '"'); };
+    const used = () => { const s = JSON.stringify([A.effective('EN_CASAO'), A.effective('EN_CONFIG').hero || '', A.effective('EN_STORY')]); return (p) => s.includes('"' + p + '"') || s.includes('"assets/' + p + '"'); };   // también las del recorrido y los pósteres de video
     async function draw() {
       const list = await A.api('GET', 'images'); const isUsed = used(); const alts = A.effective('EN_ALT');
       A.$('#gal', main).innerHTML = list.map((im) => { const key = im.path.replace(/\.\w+$/, ''); const a = alts[key] || {};

@@ -15,7 +15,7 @@
     const [docs, reqs] = await Promise.all([A.api('GET', 'docs'), A.api('GET', 'requests')]);
     const sum = (a) => a.reduce((s, d) => s + A.totals(d).due, 0); const month = A.today().slice(0, 7);
     const by = (t, st) => docs.filter((d) => d.type === t && st.includes(d.status));
-    const quotes = by('cotizacion', ['enviada']); const owed = by('cobro', ['enviada']); const paid = by('cobro', ['pagada']).filter((d) => (d.paidDate || d.updated || '').slice(0, 7) === month);
+    const quotes = by('cotizacion', ['enviada']); const owed = by('cobro', ['enviada']); const paid = by('cobro', ['pagada']).filter((d) => (d.paidDate || A.localDay(d.updated)).slice(0, 7) === month);
     const toPay = by('pago', ['borrador', 'programado']);
     const trips = docs.filter((d) => d.type === 'itinerario' && ['borrador', 'confirmado'].includes(d.status) && d.startDate && d.startDate >= A.today()).sort((a, b) => a.startDate.localeCompare(b.startDate)).slice(0, 6);
     const recent = docs.slice().sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 8);
@@ -33,7 +33,7 @@
     let reqs = await A.api('GET', 'requests'); let f = 'nueva';
     const draw = () => {
       const rows = reqs.filter((r) => !f || r.status === f).sort((a, b) => b.created.localeCompare(a.created));
-      A.$('#rq', main).innerHTML = rows.length ? `<table class="tbl2"><thead><tr><th>Recibida</th><th>Nombre</th><th>Contacto</th><th>Personas</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>${rows.map((r) => `<tr data-id="${r.id}" tabindex="0"><td>${A.date(r.created.slice(0, 10))}</td><td><b>${E(r.name)}</b></td><td>${E(r.contact)}</td><td>${r.people || '—'}</td><td>${r.date ? A.date(r.date) : '—'}</td><td><span class="badge badge--${r.status === 'nueva' ? 'info' : 'muted'}">${E(REQ_STATES.find((s) => s[0] === r.status)[1])}</span></td></tr>`).join('')}</tbody></table>` : `<p class="empty">No hay solicitudes ${f ? 'con ese estado' : ''}. Llegan cuando alguien termina «Arma tu viaje» y toca «Enviar».</p>`;
+      A.$('#rq', main).innerHTML = rows.length ? `<table class="tbl2"><thead><tr><th>Recibida</th><th>Nombre</th><th>Contacto</th><th>Personas</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>${rows.map((r) => `<tr data-id="${r.id}" tabindex="0"><td>${A.date(A.localDay(r.created))}</td><td><b>${E(r.name)}</b></td><td>${E(r.contact)}</td><td>${r.people || '—'}</td><td>${r.date ? A.date(r.date) : '—'}</td><td><span class="badge badge--${r.status === 'nueva' ? 'info' : 'muted'}">${E(REQ_STATES.find((s) => s[0] === r.status)[1])}</span></td></tr>`).join('')}</tbody></table>` : `<p class="empty">No hay solicitudes ${f ? 'con ese estado' : ''}. Llegan cuando alguien termina «Arma tu viaje» y toca «Enviar».</p>`;
     };
     main.innerHTML = A.pageHead('Solicitudes', 'Lo que envían las personas desde «Arma tu viaje» en el sitio. Conviértelas en cotización con un clic.', '') + `<div class="filters"><select id="rf" aria-label="Estado"><option value="">Todas</option>${REQ_STATES.map((s) => `<option value="${s[0]}"${s[0] === f ? ' selected' : ''}>${s[1]}</option>`).join('')}</select></div><div id="rq"></div>`;
     A.$('#rf', main).addEventListener('change', (e) => { f = e.target.value; draw(); });
@@ -42,8 +42,8 @@
       const plans = A.effective('EN_PROPS'); const trip = (r.trip || []).map((t) => { const e = plans.find((x) => x.id === t); return e ? e.es.t : t === 'custom' ? 'Algo a la medida' : t; });
       A.modal(`<h3 class="modal__h">${E(r.name)}</h3><dl class="dl"><dt>Contacto</dt><dd>${E(r.contact)}</dd><dt>Personas</dt><dd>${r.people || '—'}</dd><dt>Fecha aproximada</dt><dd>${r.date ? A.date(r.date) : 'Por definir'}</dd><dt>Viajan</dt><dd>${E(r.who || '—')}</dd><dt>Idioma</dt><dd>${r.lang === 'en' ? 'English' : 'Español'}</dd>${trip.length ? `<dt>Eligió</dt><dd>${E(trip.join(', '))}</dd>` : ''}</dl><div class="msgbox">${E(r.text)}</div>
         <div class="modal__actions"><button class="btn btn--danger" data-del>Eliminar</button><span class="grow"></span><select data-st>${REQ_STATES.map((s) => `<option value="${s[0]}"${s[0] === r.status ? ' selected' : ''}>${s[1]}</option>`).join('')}</select><button class="btn btn--primary" data-quote>Crear cotización</button></div>`, { onMount: (w, close) => {
-          A.$('[data-st]', w).addEventListener('change', async (e) => { r.status = e.target.value; await A.api('PUT', 'requests/' + r.id, r); draw(); A.toast('Estado actualizado'); });
-          A.$('[data-del]', w).addEventListener('click', async () => { if (!(await A.confirm('Se elimina la solicitud de ' + r.name + '.', { danger: true, yes: 'Eliminar', title: '¿Eliminar?' }))) return; await A.api('DELETE', 'requests/' + r.id); reqs = reqs.filter((x) => x.id !== r.id); close(); draw(); });
+          A.$('[data-st]', w).addEventListener('change', async (e) => { const el = e.target; const st = el.value; try { await A.api('PUT', 'requests/' + r.id, Object.assign({}, r, { status: st })); r.status = st; draw(); A.toast('Estado actualizado'); } catch (er) { el.value = r.status; A.toast(er.message, 'error'); } });
+          A.$('[data-del]', w).addEventListener('click', async () => { if (!(await A.confirm('Se elimina la solicitud de ' + r.name + '.', { danger: true, yes: 'Eliminar', title: '¿Eliminar?' }))) return; try { await A.api('DELETE', 'requests/' + r.id); } catch (er) { return A.toast(er.message, 'error'); } reqs = reqs.filter((x) => x.id !== r.id); close(); draw(); });
           A.$('[data-quote]', w).addEventListener('click', async () => {
             const co = await A.getCompany(); const d = A.newDoc('cotizacion', co); const em = /@/.test(r.contact);
             Object.assign(d.client, { name: r.name, email: em ? r.contact : '', phone: em ? '' : r.contact }); d.lang = r.lang; d.people = r.people || ''; d.tripDate = r.date || ''; d.notes = r.text ? 'Solicitud recibida por el sitio:\n' + r.text : '';
@@ -72,11 +72,12 @@
       A.modal(`<h3 class="modal__h">${isNew ? 'Nuevo cliente' : 'Cliente'}</h3><div class="grid" id="cf"></div>${mine.length ? `<h4 class="modal__h2">Documentos</h4><ul class="rows rows--s">${mine.map((d) => `<li><a href="#/doc/${d.id}" data-close><b>${E(d.number)}</b><small>${E(A.DOC[d.type].name)}${docTotal(d) != null ? ' · ' + A.cop(docTotal(d)) : ''}</small></a>${badge(d.type, d.status)}</li>`).join('')}</ul>` : ''}
         <div class="modal__actions">${isNew ? '' : '<button class="btn btn--danger" data-del>Eliminar</button>'}<span class="grow"></span><button class="btn" data-close>Cancelar</button><button class="btn btn--primary" data-ok>Guardar</button></div>`, { wide: true, onMount: (m, close) => {
           A.editor(A.$('#cf', m), clientSchema, w, {});
-          A.$('[data-ok]', m).addEventListener('click', async () => {
-            if (!w.name.trim()) return A.toast('Escribe el nombre del cliente', 'error');
-            try { if (isNew) clients.push(await A.api('POST', 'clients', w)); else { const u = await A.api('PUT', 'clients/' + c.id, w); clients[clients.findIndex((x) => x.id === c.id)] = u; } close(); draw(); A.toast('Cliente guardado'); } catch (e) { A.toast(e.message, 'error'); }
+          A.$('[data-ok]', m).addEventListener('click', async (ev) => {
+            const ok = ev.currentTarget; if (!w.name.trim()) return A.toast('Escribe el nombre del cliente', 'error');
+            ok.disabled = true;   // un doble clic no crea dos clientes
+            try { if (isNew) clients.push(await A.api('POST', 'clients', w)); else { const u = await A.api('PUT', 'clients/' + c.id, w); clients[clients.findIndex((x) => x.id === c.id)] = u; } close(); draw(); A.toast('Cliente guardado'); } catch (e) { ok.disabled = false; A.toast(e.message, 'error'); }
           });
-          const del = A.$('[data-del]', m); if (del) del.addEventListener('click', async () => { if (!(await A.confirm('Los documentos ya creados conservan sus datos; solo se quita del directorio.', { title: '¿Eliminar a ' + c.name + '?', danger: true, yes: 'Eliminar' }))) return; await A.api('DELETE', 'clients/' + c.id); clients = clients.filter((x) => x.id !== c.id); close(); draw(); });
+          const del = A.$('[data-del]', m); if (del) del.addEventListener('click', async () => { if (!(await A.confirm('Los documentos ya creados conservan sus datos; solo se quita del directorio.', { title: '¿Eliminar a ' + c.name + '?', danger: true, yes: 'Eliminar' }))) return; try { await A.api('DELETE', 'clients/' + c.id); } catch (e) { return A.toast(e.message, 'error'); } clients = clients.filter((x) => x.id !== c.id); close(); draw(); });
         } });
     };
     A.$('#newc', main).addEventListener('click', () => edit(null)); A.$('#cq', main).addEventListener('input', (e) => { q = e.target.value; draw(); });
@@ -145,7 +146,7 @@
           <div class="grid cgrid" id="cdata"></div><button class="btn btn--small btn--ghost" id="csave" ${d.clientId ? 'hidden' : ''}>Guardar como cliente</button>`;
         A.editor(A.$('#cdata', cpick), [{ k: 'name', label: 'Nombre o razón social', w: 'full' }, { k: 'idType', type: 'select', label: 'Documento', options: IDT, w: 'third' }, { k: 'idNumber', label: 'Número', w: 'third' }, { k: 'phone', label: 'Teléfono', w: 'third' }, { k: 'email', label: 'Correo', w: 'half' }, { k: 'address', label: 'Dirección', w: 'half' }], d.client, { onChange: () => { dirty(true); paint(); const b = A.$('#csave', cpick); if (b && d.clientId) { d.clientId = ''; b.hidden = false; A.$('#cs', cpick).value = ''; } } });
         A.$('#cs', cpick).addEventListener('change', (e) => { const c = clients.find((x) => x.id === e.target.value); if (c) { d.clientId = c.id; d.client = { name: c.name, idType: c.idType, idNumber: c.idNumber, email: c.email, phone: c.phone, address: c.address }; dirty(true); drawPicker(); paint(); } });
-        A.$('#csave', cpick).addEventListener('click', async () => { if (!d.client.name.trim()) return A.toast('Escribe el nombre del cliente', 'error'); try { const c = await A.api('POST', 'clients', Object.assign({ kind: 'persona', notes: '' }, d.client)); clients.push(c); d.clientId = c.id; dirty(true); drawPicker(); A.toast('Cliente guardado en el directorio'); } catch (e) { A.toast(e.message, 'error'); } });
+        A.$('#csave', cpick).addEventListener('click', async (ev) => { const b = ev.currentTarget; if (!d.client.name.trim()) return A.toast('Escribe el nombre del cliente', 'error'); b.disabled = true; try { const c = await A.api('POST', 'clients', Object.assign({ kind: 'persona', notes: '' }, d.client)); clients.push(c); d.clientId = c.id; dirty(true); drawPicker(); A.toast('Cliente guardado en el directorio'); } catch (e) { b.disabled = false; A.toast(e.message, 'error'); } });
       }
     };
     drawPicker();
@@ -161,11 +162,14 @@
       if (d.type === 'itinerario' && !d.title.trim()) return 'Falta el nombre del viaje.';
       return '';
     };
-    const save = async () => {
+    let saving = null;   // un doble clic no crea dos documentos ni gasta dos consecutivos
+    const save = () => saving || (saving = doSave().finally(() => { saving = null; }));
+    const doSave = async () => {
       const e = validate(); if (e) { A.toast(e, 'error'); return false; }
       try {
-        const fr = d.fromRequest; delete d.fromRequest; const wasNew = !d.id;
+        const fr = d.fromRequest; const wasNew = !d.id;
         const saved = d.id ? await A.api('PUT', 'docs/' + d.id, d) : await A.api('POST', 'docs', d);
+        delete d.fromRequest;   // solo cuando ya quedó guardado: si falla, no se pierde el vínculo con la solicitud
         if (fr) { try { const r = await A.api('GET', 'requests/' + fr); r.status = 'atendida'; await A.api('PUT', 'requests/' + r.id, r); } catch (er) { /* la solicitud ya no existe */ } }
         Object.assign(d, saved); dirty(false); A.toast(wasNew ? 'Creado ' + d.number : 'Guardado');
         if (wasNew) { history.replaceState(null, '', '#/doc/' + d.id); A.lastHash = location.hash; A.$('.dochead h1', main).innerHTML = A.esc(T.name) + ' <span class="num">' + E(d.number) + '</span>'; isNew = false; }
@@ -188,7 +192,7 @@
       m.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { m.remove(); document.removeEventListener('click', off, true); action(b.dataset.a); } });
     });
     async function action(a) {
-      if (a === 'del') { if (!(await A.confirm('Se elimina el borrador ' + d.number + '. El número no se reutiliza.', { title: '¿Eliminar borrador?', danger: true, yes: 'Eliminar' }))) return; await A.api('DELETE', 'docs/' + d.id); A.dirty = false; A.toast('Borrador eliminado'); return go('#/' + T.route); }
+      if (a === 'del') { if (!(await A.confirm('Se elimina el borrador ' + d.number + '. El número no se reutiliza.', { title: '¿Eliminar borrador?', danger: true, yes: 'Eliminar' }))) return; try { await A.api('DELETE', 'docs/' + d.id); } catch (er) { return A.toast(er.message, 'error'); } A.dirty = false; A.toast('Borrador eliminado'); return go('#/' + T.route); }
       if (a === 'dup') { const c = A.clone(d); ['id', 'number', 'created', 'updated', 'paidDate', 'fromRequest'].forEach((k) => delete c[k]); c.status = 'borrador'; c.date = A.today(); A.prefill = c; A.prefillDirty = true; go('#/doc/nuevo/' + d.type); return; }
       if (a === 'addexp') return pickPlan();
       if (a === 'load') return loadItinerary();

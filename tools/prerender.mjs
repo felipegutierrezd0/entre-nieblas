@@ -22,12 +22,16 @@ const argSite = process.argv.includes('--site') ? process.argv[process.argv.inde
 const SITE = (argSite || process.env.SITE_URL || '').replace(/\/+$/, '');
 if (!SITE) { console.error('Falta la URL del sitio. Ej.: SITE_URL=https://www.tudominio.com node tools/prerender.mjs'); process.exit(1); }
 
-// ---- datos (js/i18n.js asigna window.EN_*)
-const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/i18n.js'), 'utf8'), ctx);
-// ---- cambios guardados desde el panel /admin (data/content.json): el contenido publicado los incluye
-const DATA = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
-const applyContent = createRequire(import.meta.url)(path.join(ROOT, 'js/content-apply.js'));
-let overrides = null; try { overrides = JSON.parse(fs.readFileSync(path.join(DATA, 'content.json'), 'utf8')); } catch (e) { /* sin cambios del panel */ }
+// ---- datos: el contenido de Supabase (original + cambios de /admin); sin base configurada, js/i18n.js
+const require = createRequire(import.meta.url);
+const store = require(path.join(ROOT, 'server/store.js')); const { configured } = require(path.join(ROOT, 'server/db.js')); const api = require(path.join(ROOT, 'server/api.js'));
+const DATA = store.DATA; let overrides = null; let baseJs = null;
+if (configured) {
+  baseJs = await api.baseJs(); if (!baseJs) { console.error('La base no tiene el contenido original: ejecuta npm run db:seed'); process.exit(1); }
+  overrides = (await store.content.cached()).over;
+} else console.warn('AVISO: sin Supabase en .env; se usa el contenido de js/i18n.js y no se incluyen los cambios del panel.');
+const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(baseJs || fs.readFileSync(path.join(ROOT, 'js/i18n.js'), 'utf8'), ctx);
+const applyContent = require(path.join(ROOT, 'js/content-apply.js'));
 if (overrides) applyContent(ctx.window, overrides);
 const W = ctx.window; const T = W.EN_T.es; const PROPS = W.EN_PROPS; const CASAO = W.EN_CASAO.es;
 const template = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -96,7 +100,7 @@ function build(page) {
 fs.rmSync(DIST, { recursive: true, force: true }); fs.mkdirSync(DIST, { recursive: true });
 for (const d of ['assets', 'css', 'js']) fs.cpSync(path.join(ROOT, d), path.join(DIST, d), { recursive: true });
 if (fs.existsSync(path.join(DATA, 'uploads'))) fs.cpSync(path.join(DATA, 'uploads'), path.join(DIST, 'assets', 'uploads'), { recursive: true });   // fotos subidas desde el panel
-if (overrides) fs.writeFileSync(path.join(DIST, 'js', 'content.js'), '(' + applyContent.toString() + ')(window,' + JSON.stringify(overrides).replace(/</g, '\\u003c') + ');\n');   // el sitio estático lee los mismos cambios
+if (baseJs) { fs.writeFileSync(path.join(DIST, 'js', 'i18n.js'), baseJs); fs.writeFileSync(path.join(DIST, 'js', 'content.js'), await api.contentJs()); }   // el sitio estático lee los mismos cambios
 const pages = [{ path: '', kind: 'home', view: 'home', title: 'Entre Nieblas — Aventura y tradición | Operadora turística en La Merced, Caldas', desc: 'Operadora turística en La Merced, Caldas. La Ruta del Casao: parapente, Jeep, miradores, historia y sabor, y otros planes creados con la comunidad.' }];
 for (const [k, v] of Object.entries(VIEWS)) pages.push({ path: k + '/', kind: k === 'casao' ? 'casao' : 'view', view: k, title: `${v.title} | Entre Nieblas`, desc: v.desc });
 for (const p of pages) { p.url = SITE + '/' + p.path; build(p); }

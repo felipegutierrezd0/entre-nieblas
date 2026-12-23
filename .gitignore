@@ -3,3 +3,8 @@ dist/
 node_modules/
 
 data/
+
+# Secretos y archivos locales
+.env
+.env.*
+!.env.example

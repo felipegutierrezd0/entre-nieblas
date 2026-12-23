@@ -1,12 +1,26 @@
 # Entre Nieblas — sitio web
 
-Sitio estático (HTML + CSS + JS, sin framework ni dependencias), en español e inglés.
+Sitio en HTML + CSS + JS sin framework, en español e inglés, con un servidor Node y base de datos en Supabase.
 
 ## Ver el sitio
 
 ```bash
+npm install
+cp .env.example .env    # y completa SUPABASE_SECRET_KEY
 node serve.js 4173      # abrir http://127.0.0.1:4173
 ```
+
+## Base de datos (Supabase)
+
+- **Conexión:** `server/db.js` usa la llave secreta de `.env`, solo en el servidor. Todas las tablas tienen RLS sin políticas: con la
+  llave publicable no se lee ni se escribe nada. Sin llave, el sitio se ve con `js/i18n.js`, pero `/admin` y las solicitudes no funcionan.
+- **Tablas:** `site_content` (original en `base`, cambios del panel en `override`), `requests`, `clients`, `documents`,
+  `document_counters`, `company_settings` y `admin_account`.
+- **Contenido original:** `js/i18n.js` es la semilla. Si lo editas, corre `npm run db:seed`; no toca los cambios del panel.
+- **Traer datos anteriores:** `npm run db:import -- respaldo.json` (o la carpeta `data/`).
+- **Cambiar el esquema:** edita `supabase/schemas/`, luego `npx supabase db schema declarative sync -f <nombre> --apply` (local) y
+  `npx supabase db push` (proyecto real).
+- **Probar en local (Docker):** `npx supabase start`, pon su URL y llave secreta en `.env.local` y usa `npm run start:local`.
 
 `?intro=0` salta la entrada (la ventana que se abre); sin ese parámetro se muestra en cada carga y se puede saltar.
 `serve.js` comprime el texto (gzip) para parecerse a un hosting real.
@@ -14,11 +28,11 @@ node serve.js 4173      # abrir http://127.0.0.1:4173
 ## Panel de administración (`/admin`)
 
 `node serve.js` también sirve el panel y su API: **http://127.0.0.1:4173/admin/**. Es la parte con servidor del proyecto
-(Node, sin dependencias), así que necesita un hosting que ejecute Node (VPS, Render, Railway…); en un hosting solo estático
+(Node + Supabase), así que necesita un hosting que ejecute Node (VPS, Render, Railway…); en un hosting solo estático
 el sitio público funciona igual, pero el panel no.
 
 - **Primer ingreso:** abre `/admin/` desde el mismo computador donde corre el servidor y crea el usuario y la contraseña
-  (o, en cualquier servidor: `node tools/admin-user.js tu-usuario`). Contraseña con scrypt, sesión de 7 días en cookie firmada,
+  (o, en cualquier servidor: `node tools/admin-user.js tu-correo`). Contraseña con scrypt, sesión de 7 días en cookie firmada,
   máximo 8 intentos fallidos por IP cada 15 min. Detrás de un proxy HTTPS define `TRUST_PROXY=1`.
 - **Contenido del sitio:** portada y fotos, Ruta del Casao, propuestas, comunidad y valores,
   contacto y redes, preguntas frecuentes y «Todos los textos» (ES/EN). Al guardar, el cambio se ve de inmediato en el sitio;
@@ -29,9 +43,9 @@ el sitio público funciona igual, pero el panel no.
   impresión elige «Guardar como PDF», tamaño A4 y desactiva «Encabezados y pies de página»).
 - **Datos de la empresa** (NIT, RNT, régimen, cuentas bancarias, firma, condiciones): se llenan una sola vez en
   *Configuración → Datos de la empresa*; no hay datos legales inventados.
-- **Dónde se guarda todo:** carpeta `data/` (JSON + `data/uploads/`), fuera de git. Haz copia de esa carpeta o usa
-  *Cuenta y respaldo → Descargar respaldo*. `DATA_DIR=/ruta` la cambia.
-- `tools/prerender.mjs` incluye los cambios del panel (`data/content.json`) al generar `dist/`; vuelve a correrlo si necesitas
+- **Dónde se guarda todo:** los datos, en Supabase; las fotos y videos subidos, en `data/uploads/` (fuera de git; `DATA_DIR=/ruta` la cambia).
+  El hosting necesita disco persistente para esa carpeta. *Cuenta y respaldo → Descargar respaldo* baja los datos en JSON.
+- `tools/prerender.mjs` incluye los cambios del panel (leídos de Supabase) al generar `dist/`; vuelve a correrlo si necesitas
   refrescar el HTML para buscadores. `/admin/` y `/api/` quedan fuera de `robots.txt`.
 
 ## Fotos y videos reales («Claros»)
@@ -61,7 +75,7 @@ SITE_URL=https://www.tudominio.com node tools/prerender.mjs
 ```
 
 Genera `dist/` (6 páginas + `sitemap.xml` + `robots.txt`). Se sube tal cual a cualquier hosting estático.
-Vista previa: `PORT=4181 ROOT=dist node serve.js`. Repite el comando cada vez que cambies contenido en `js/i18n.js`.
+Vista previa: `PORT=4181 ROOT=dist node serve.js`. Repite el comando cada vez que cambies contenido.
 
 ## Pendientes antes de publicar (dependen del cliente)
 
@@ -96,6 +110,7 @@ assets/img/           imágenes optimizadas (WebP/AVIF)    assets/fonts/  tipogr
 tools/prerender.mjs   genera dist/ con páginas por vista, sitemap y robots
 tools/optimize-images.py   genera assets/img a partir de las fotos originales
 serve.js              servidor local (estáticos + API del panel)
-server/               API, autenticación y almacenamiento JSON del panel
+server/               API, autenticación y conexión a Supabase
+supabase/             esquema, migraciones y configuración de la base
 admin/                panel /admin (HTML, CSS y JS sin dependencias)
 ```

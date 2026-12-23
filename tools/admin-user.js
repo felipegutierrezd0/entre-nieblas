@@ -10,6 +10,6 @@ rl._writeToOutput = function (s) { if (!this._muted) process.stdout.write(s); };
 rl.question('Contraseña (mínimo 8 caracteres): ', (pw) => {
   rl.close(); process.stdout.write('\n');
   if (pw.length < 8) { console.error('La contraseña necesita al menos 8 caracteres.'); process.exit(1); }
-  auth.setCredentials(user, pw); console.log('Listo: cuenta «' + user + '» guardada en data/auth.json');
+  auth.setCredentials(user, pw).then(() => console.log('Listo: cuenta «' + user + '» guardada en Supabase'), (e) => { console.error('No se pudo guardar la cuenta: ' + e.message); process.exit(1); });
 });
 rl._muted = true;

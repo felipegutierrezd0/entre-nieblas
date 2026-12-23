@@ -1,0 +1,16 @@
+{
+  "name": "entre-nieblas",
+  "private": true,
+  "scripts": {
+    "start": "node serve.js",
+    "start:local": "ENV_FILE=.env.local node serve.js",
+    "db:seed": "node tools/db-seed.js",
+    "db:import": "node tools/db-import.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0"
+  },
+  "devDependencies": {
+    "supabase": "^3.8.0"
+  }
+}
